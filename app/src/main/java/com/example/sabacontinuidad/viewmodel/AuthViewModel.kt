@@ -11,11 +11,14 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
 
 data class AuthUiState(
     val cargando: Boolean = true,
     val usuario: String? = null,
-    val mensaje: String? = null
+    val mensaje: String? = null,
+    val nombreCuenta: String? = null
 )
 
 class AuthViewModel(
@@ -39,13 +42,22 @@ class AuthViewModel(
                     }
 
                     is SessionStatus.Authenticated -> {
-                        val usuario = sesion.session.user?.email
-                            ?: sesion.session.user?.id
+                        val cuenta = sesion.session.user
+                        val usuario = cuenta?.email
+                            ?: cuenta?.id
                             ?: "Usuario Microsoft"
+
+                        val nombreCuenta = listOf("full_name", "name").firstNotNullOfOrNull { campo ->
+                            (cuenta?.userMetadata?.get(campo) as? JsonPrimitive)
+                                ?.contentOrNull
+                                ?.trim()
+                                ?.takeIf { it.isNotEmpty() }
+                        }
 
                         _estado.value = AuthUiState(
                             cargando = false,
-                            usuario = usuario
+                            usuario = usuario,
+                            nombreCuenta = nombreCuenta
                         )
                     }
 
@@ -53,7 +65,8 @@ class AuthViewModel(
                         _estado.update {
                             it.copy(
                                 cargando = false,
-                                usuario = null
+                                usuario = null,
+                                nombreCuenta = null
                             )
                         }
                     }
@@ -87,8 +100,7 @@ class AuthViewModel(
                 throw error
             } catch (error: Exception) {
                 reportarErrorLogin(
-                    error.message
-                        ?: "No se pudo iniciar sesión con Microsoft."
+                    error.message ?: "No se pudo iniciar sesión con Microsoft."
                 )
             } finally {
                 _estado.update {
@@ -116,8 +128,7 @@ class AuthViewModel(
             } catch (error: Exception) {
                 _estado.update {
                     it.copy(
-                        mensaje = error.message
-                            ?: "No se pudo cerrar la sesión."
+                        mensaje = error.message ?: "No se pudo cerrar la sesión."
                     )
                 }
             } finally {
@@ -138,8 +149,7 @@ class AuthViewModel(
         _estado.update {
             it.copy(
                 cargando = false,
-                mensaje = mensaje
-                    ?: "Microsoft no pudo completar el inicio de sesión."
+                mensaje = mensaje ?: "Microsoft no pudo completar el inicio de sesión."
             )
         }
     }

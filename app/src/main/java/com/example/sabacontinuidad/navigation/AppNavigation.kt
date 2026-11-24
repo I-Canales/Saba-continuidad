@@ -89,7 +89,7 @@ fun AppNavigation(
     // Cada sesión tiene su propio historial de navegación.
     key(usuario) {
         val nav = rememberNavController()
-        var mostrarManuales by rememberSaveable { mutableStateOf(false) }
+        var mostrarResumen by rememberSaveable { mutableStateOf(false) }
 
         fun abrir(ruta: String) {
             nav.navigate(ruta) {
@@ -110,18 +110,18 @@ fun AppNavigation(
             when (indice) {
                 0 -> abrirPestana(Rutas.INICIO)
                 1 -> abrirPestana(Rutas.DETALLE_INCIDENTE)
-                2 -> mostrarManuales = true
+                2 -> mostrarResumen = true
                 3 -> abrirPestana(Rutas.PERFIL)
             }
         }
 
-        if (mostrarManuales) {
+        if (mostrarResumen) {
             AlertDialog(
-                onDismissRequest = { mostrarManuales = false },
-                title = { Text("Manuales") },
-                text = { Text("Los manuales del parking aún están pendientes de incorporar.") },
+                onDismissRequest = { mostrarResumen = false },
+                title = { Text("Resumen") },
+                text = { Text("No hay incidentes cargados.") },
                 confirmButton = {
-                    TextButton(onClick = { mostrarManuales = false }) {
+                    TextButton(onClick = { mostrarResumen = false }) {
                         Text("Cerrar")
                     }
                 }
@@ -140,7 +140,6 @@ fun AppNavigation(
                 slideOutHorizontally(targetOffsetX = { it / 4 }) + fadeOut()
             }
         ) {
-            // Disponible antes y después de iniciar sesión.
             composable(Rutas.AYUDA) {
                 AyudaAccesoScreen(alVolver = volver)
             }
@@ -154,10 +153,9 @@ fun AppNavigation(
                     )
                 }
             } else {
-                // Inicio
                 composable(Rutas.INICIO) {
                     InicioScreen(
-                        usuario = usuario,
+                        usuario = autenticacion.nombreCuenta ?: "Usuario Microsoft",
                         incidentes = emptyList(),
                         errorCarga = null,
                         aviso = null,
@@ -169,7 +167,6 @@ fun AppNavigation(
                     )
                 }
 
-                // S23 · Perfil
                 composable(Rutas.PERFIL) {
                     PerfilScreen(
                         usuario = usuario,
@@ -183,7 +180,6 @@ fun AppNavigation(
                     )
                 }
 
-                // S22 · Apariencia
                 composable(Rutas.APARIENCIA) {
                     AparienciaScreen(
                         usuario = usuario,
@@ -196,7 +192,6 @@ fun AppNavigation(
                     )
                 }
 
-                // S04 · Selección de equipo
                 composable(Rutas.EQUIPO) {
                     SeleccionEquipoScreen(
                         codigoActual = formulario.equipo,
@@ -206,7 +201,6 @@ fun AppNavigation(
                     )
                 }
 
-                // S05 · Descripción del problema
                 composable(Rutas.PROBLEMA) {
                     ProblemaScreen(
                         vm = incidenteVm,
@@ -216,7 +210,6 @@ fun AppNavigation(
                     )
                 }
 
-                // S06 · Revisión del reporte
                 composable(Rutas.REVISION) {
                     RevisionReporteScreen(
                         vm = incidenteVm,
@@ -226,7 +219,6 @@ fun AppNavigation(
                     )
                 }
 
-                // S07 · Detalle del incidente
                 composable(Rutas.DETALLE_INCIDENTE) {
                     IncidentDetailScreen(
                         onBack = volver,
@@ -237,7 +229,6 @@ fun AppNavigation(
                     )
                 }
 
-                // S08 · Solicitar soporte
                 composable(Rutas.SOLICITAR_SOPORTE) {
                     SupportRequestScreen(
                         onBack = volver,
@@ -246,7 +237,6 @@ fun AppNavigation(
                     )
                 }
 
-                // S09 · Registrar gestión
                 composable(Rutas.REGISTRAR_GESTION) {
                     RegisterManagementScreen(
                         onBack = volver

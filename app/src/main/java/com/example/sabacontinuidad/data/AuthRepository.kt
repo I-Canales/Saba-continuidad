@@ -15,6 +15,7 @@ class AuthRepository {
     suspend fun iniciarSesionMicrosoft() {
         auth.signInWith(Azure) {
             scopes.add("email")
+            scopes.add("profile")
         }
     }
 
