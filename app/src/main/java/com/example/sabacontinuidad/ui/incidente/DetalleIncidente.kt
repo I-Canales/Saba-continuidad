@@ -25,6 +25,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.sabacontinuidad.ui.componentes.BarraNavegacion
+import com.example.sabacontinuidad.data.Incidente
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.foundation.BorderStroke
+
 
 internal object IncColor {
     val Green = Color(0xFF0F5C45)
@@ -319,5 +326,246 @@ private fun TimelineRowInc(entry: TimelineEntry, last: Boolean) {
             Text(entry.description, fontSize = 11.sp, color = IncColor.Muted)
         }
         Icon(icon, null, tint = IncColor.Ink, modifier = Modifier.size(16.dp))
+    }
+
+}
+
+@Composable
+fun IncidentesScreen(
+    incidentes: List<Incidente>,
+    parkingNombre: String,
+    cargando: Boolean,
+    errorCarga: String?,
+    aviso: String?,
+    onRegistrarIncidente: () -> Unit,
+    onVolver: () -> Unit,
+    onReintentar: () -> Unit,
+    onRequestSupport: () -> Unit,
+    onRegisterAction: () -> Unit,
+    onScanQr: () -> Unit,
+    onNavSelect: (Int) -> Unit
+) {
+    var incidenteSeleccionadoId by rememberSaveable {
+        mutableStateOf<String?>(null)
+    }
+
+    val seleccionado = incidentes.firstOrNull {
+        it.id == incidenteSeleccionadoId
+    }
+
+    // Si hay un incidente seleccionado, abrimos su detalle.
+    if (seleccionado != null) {
+
+        val equipoCodigo =
+            seleccionado.equipo.substringBefore(" ·").trim()
+
+        val equipoNombre =
+            seleccionado.equipo.substringAfter(
+                " ·",
+                seleccionado.equipo
+            )
+
+        val fechaLegible = seleccionado.fecha
+            .replace("T", " ")
+            .take(16)
+
+        val detalle = IncidentUi(
+            code = seleccionado.id,
+            center = parkingNombre,
+            equipmentName = equipoNombre,
+            equipmentCode = equipoCodigo,
+            date = fechaLegible,
+            status = if (seleccionado.pendiente) {
+                "Pendiente de sincronización"
+            } else {
+                "Abierto"
+            },
+            impact = "Sin información registrada",
+            summary = seleccionado.descripcion,
+            owner = "Sin responsable asignado",
+            nextFollowUp = "Sin fecha programada",
+            ticket = seleccionado.id,
+            timeline = emptyList()
+        )
+
+        IncidentDetailScreen(
+            incident = detalle,
+            onBack = {
+                incidenteSeleccionadoId = null
+            },
+            onRequestSupport = onRequestSupport,
+            onRegisterAction = onRegisterAction,
+            onScanQr = onScanQr,
+            onNavSelect = onNavSelect
+        )
+
+        return
+    }
+
+    Scaffold(
+        containerColor = MaterialTheme.colorScheme.surface,
+        bottomBar = {
+            IncBottomBar(
+                selected = 1,
+                onSelect = onNavSelect
+            )
+        }
+    ) { padding ->
+
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding)
+                .verticalScroll(rememberScrollState())
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+
+            Text(
+                text = "Incidentes",
+                fontSize = 25.sp,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+
+            Text(
+                text = parkingNombre,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+
+            when {
+
+                cargando && incidentes.isEmpty() -> {
+                    CircularProgressIndicator()
+                    Text("Cargando incidentes...")
+                }
+
+                errorCarga != null && incidentes.isEmpty() -> {
+                    Text(
+                        text = errorCarga,
+                        color = MaterialTheme.colorScheme.error
+                    )
+
+                    Button(onClick = onReintentar) {
+                        Text("Reintentar")
+                    }
+                }
+
+                aviso?.startsWith("Sin conexión") == true &&
+                        incidentes.isEmpty() -> {
+
+                    Text(
+                        "Sin conexión. No hay incidentes " +
+                                "guardados localmente para mostrar."
+                    )
+
+                    Button(onClick = onReintentar) {
+                        Text("Reintentar")
+                    }
+                }
+
+                incidentes.isEmpty() -> {
+
+                    Spacer(Modifier.height(45.dp))
+
+                    Text(
+                        text = "No hay ningún incidente " +
+                                "registrado todavía",
+                        fontSize = 19.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+
+                    Text(
+                        text = "Cuando registres tu primer " +
+                                "incidente, aparecerá aquí.",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+
+                    Button(
+                        onClick = onRegistrarIncidente,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text("Registrar incidente")
+                    }
+                }
+
+                else -> {
+                    if (errorCarga != null) {
+                        Text(
+                            text = errorCarga,
+                            color = MaterialTheme.colorScheme.error
+                        )
+                    }
+
+                    incidentes.forEach { incidente ->
+
+                        val colorTexto =
+                            MaterialTheme.colorScheme.onSurface
+
+                        Surface(
+                            onClick = {
+                                incidenteSeleccionadoId = incidente.id
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = RoundedCornerShape(12.dp),
+                            color = MaterialTheme.colorScheme.surface,
+                            border = BorderStroke(
+                                1.dp,
+                                MaterialTheme.colorScheme.outlineVariant
+                            )
+                        ) {
+                            Column(
+                                modifier = Modifier.padding(16.dp),
+                                verticalArrangement =
+                                    Arrangement.spacedBy(7.dp)
+                            ) {
+
+                                Text(
+                                    text = incidente.equipo,
+                                    fontWeight = FontWeight.Bold,
+                                    color = colorTexto
+                                )
+
+                                Text(
+                                    text = incidente.problema,
+                                    color = colorTexto
+                                )
+
+                                Text(
+                                    text = "Ticket: ${incidente.id}",
+                                    fontSize = 12.sp,
+                                    color =
+                                        MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+
+                                Text(
+                                    text = incidente.fecha
+                                        .replace("T", " ")
+                                        .take(16),
+                                    fontSize = 12.sp,
+                                    color =
+                                        MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+
+                                if (incidente.pendiente) {
+                                    Text(
+                                        text = "Pendiente de sincronización",
+                                        color =
+                                            MaterialTheme.colorScheme.error
+                                    )
+                                }
+
+                                Text(
+                                    text = "Ver detalle ›",
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
     }
 }

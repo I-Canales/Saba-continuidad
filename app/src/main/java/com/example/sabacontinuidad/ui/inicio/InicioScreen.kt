@@ -22,6 +22,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableStateOf
+import com.example.sabacontinuidad.data.Parking
 
 
 
@@ -53,7 +54,10 @@ fun InicioScreen(
     alReportar: () -> Unit,
     alEscanear: () -> Unit = alReportar,
     alVerIncidentes: () -> Unit,
-    alAbrirConfiguraciones: () -> Unit
+    alAbrirConfiguraciones: () -> Unit,
+    parkingsDisponibles: List<Parking>,
+    parkingSeleccionado: Parking?,
+    alSeleccionarParking: (Parking) -> Unit
 ) {
     val colores = MaterialTheme.colorScheme
     var dialogo by rememberSaveable { mutableStateOf<String?>(null) }
