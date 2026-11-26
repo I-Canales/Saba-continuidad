@@ -10,8 +10,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -48,11 +46,12 @@ fun SeleccionEquipoScreen(
     codigoActual: String,
     alElegirEquipo: (String) -> Unit,
     alContinuar: () -> Unit,
-    alVolver: () -> Unit
+    alVolver: () -> Unit,
+    parkingSeleccionado: String,
 ) {
     var busqueda by remember { mutableStateOf("") }
-    var menuParking by remember { mutableStateOf(false) }
-    var parking by remember { mutableStateOf("Demo Centro") }
+
+
 
     LaunchedEffect(codigoActual) {
         if (codigoActual.isBlank()) alElegirEquipo("CAJ-04")
@@ -115,20 +114,18 @@ fun SeleccionEquipoScreen(
                     modifier = Modifier.fillMaxWidth().height(43.dp)
                         .border(1.dp, Borde, RoundedCornerShape(8.dp))
                         .clip(RoundedCornerShape(8.dp))
-                        .clickable { menuParking = true }
                         .padding(horizontal = 12.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Simbolo(TipoSimbolo.UBICACION, Modifier.size(19.dp), Verde)
                     Spacer(Modifier.width(10.dp))
-                    Text(parking, color = Texto, fontSize = 13.sp, modifier = Modifier.weight(1f))
+                    Text(
+                        text = parkingSeleccionado,
+                        color = Texto,
+                        fontSize = 13.sp,
+                        modifier = Modifier.weight(1f)
+                    )
                     Simbolo(TipoSimbolo.ABAJO, Modifier.size(16.dp), Texto)
-                }
-                DropdownMenu(expanded = menuParking, onDismissRequest = { menuParking = false }) {
-                    DropdownMenuItem(text = { Text("Demo Centro") }, onClick = {
-                        parking = "Demo Centro"
-                        menuParking = false
-                    })
                 }
             }
 
@@ -312,3 +309,4 @@ private fun Simbolo(tipo: TipoSimbolo, modifier: Modifier, color: Color) {
         }
     }
 }
+

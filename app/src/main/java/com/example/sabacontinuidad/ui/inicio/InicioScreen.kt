@@ -17,31 +17,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.sabacontinuidad.data.Incidente
 import com.example.sabacontinuidad.ui.componentes.BarraNavegacion
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.mutableStateOf
 import com.example.sabacontinuidad.data.Parking
 
-
-
-private val estacionamientosSaba = listOf(
-    "Saba Arauco Estación Central",
-    "Saba Guardia Vieja",
-    "Saba Mall Plaza Tobalaba",
-    "Saba Marchant Pereira",
-    "Saba Parque Forestal",
-    "Saba Paseo Bulnes",
-    "Saba Pedro de Valdivia",
-    "Saba Plaza de Armas",
-    "Saba Plaza de la Ciudadanía",
-    "Saba Plaza Mekis",
-    "Saba Ricardo Lyon",
-    "Saba Santa Lucía",
-    "Saba Santa Rosa",
-    "Saba Territoria"
-)
 
 
 @Composable
@@ -63,38 +40,6 @@ fun InicioScreen(
     var dialogo by rememberSaveable { mutableStateOf<String?>(null) }
 
 
-    val contexto = LocalContext.current
-
-    val preferenciasParking = remember(contexto) {
-        contexto.getSharedPreferences(
-            "saba_estacionamientos",
-            android.content.Context.MODE_PRIVATE
-        )
-    }
-
-// Cada usuario guarda su propia selección.
-    val claveParking = remember(usuario) {
-        "parking_${usuario.trim().lowercase()}"
-    }
-
-    var parkingSeleccionado by rememberSaveable(usuario) {
-        mutableStateOf(
-            preferenciasParking.getString(
-                claveParking,
-                "Seleccionar estacionamiento"
-            ) ?: "Seleccionar estacionamiento"
-        )
-    }
-
-    fun seleccionarParking(nombre: String) {
-        parkingSeleccionado = nombre
-
-        preferenciasParking.edit()
-            .putString(claveParking, nombre)
-            .apply()
-    }
-
-
     var mostrarSelectorParking by rememberSaveable {
         mutableStateOf(false)
     }
@@ -103,8 +48,8 @@ fun InicioScreen(
         mutableStateOf("")
     }
 
-    val parkingsFiltrados = estacionamientosSaba.filter {
-        it.contains(busquedaParking.trim(), ignoreCase = true)
+    val parkingsFiltrados = parkingsDisponibles.filter {
+        it.nombre.contains(busquedaParking.trim(), ignoreCase = true)
     }
     val resumenIncidentes = when {
         errorCarga != null -> "No se pudieron cargar los incidentes."
@@ -200,7 +145,7 @@ fun InicioScreen(
                         )
                     }
                     Text(
-                        text = parkingSeleccionado,
+                        text = parkingSeleccionado?.nombre ?: "Seleccionar estacionamiento",
                         modifier = Modifier.weight(1f),
                         fontSize = 17.sp,
                         fontWeight = FontWeight.Medium
@@ -350,14 +295,14 @@ fun InicioScreen(
                                 parkingsFiltrados.forEach { parking ->
                                     TextButton(
                                         onClick = {
-                                            seleccionarParking(parking)
+                                            alSeleccionarParking(parking)
                                             busquedaParking = ""
                                             mostrarSelectorParking = false
                                         },
                                         modifier = Modifier.fillMaxWidth()
                                     ) {
                                         Text(
-                                            text = parking,
+                                            text = parking.nombre,
                                             modifier = Modifier.fillMaxWidth()
                                         )
                                     }
@@ -382,7 +327,7 @@ fun InicioScreen(
     dialogo?.let { titulo ->
         val mensaje = when (titulo) {
             "Seleccionar parking" ->
-                "Parking actual: Demo Centro."
+                "Parking actual: ${parkingSeleccionado?.nombre ?: "Sin estacionamiento seleccionado"}."
 
             "Estado del parking" ->
                 "Aún no hay información disponible sobre el estado del parking."

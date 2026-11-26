@@ -215,6 +215,8 @@ fun AppNavigation(
 
                 composable(Rutas.EQUIPO) {
                     SeleccionEquipoScreen(
+                        parkingSeleccionado = parkingSeleccionado?.nombre
+                            ?: "Sin estacionamiento seleccionado",
                         codigoActual = formulario.equipo,
                         alElegirEquipo = { codigo -> incidenteVm.onEquipo(codigo) },
                         alContinuar = { abrir(Rutas.PROBLEMA) },
