@@ -36,6 +36,9 @@ class IncidenteRepository(context: Context) {
     }
 
     suspend fun guardar(borrador: IncidenteBorrador): ResultadoGuardado {
+        require(borrador.parkingId.isNotBlank()) {
+            "Selecciona un estacionamiento antes de registrar un incidente."
+        }
         if (!hayInternet()) {
             dao.upsert(
                 IncidenteEntity(
@@ -46,7 +49,8 @@ class IncidenteRepository(context: Context) {
                     descripcion = borrador.descripcion.trim(),
                     fecha = LocalDateTime.now().toString(),
                     pendiente = true,
-                    codigoEquipo = borrador.codigoEquipo.trim()
+                    codigoEquipo = borrador.codigoEquipo.trim(),
+                    parkingId = borrador.parkingId
                 )
             )
             return ResultadoGuardado.PENDIENTE
@@ -69,8 +73,10 @@ class IncidenteRepository(context: Context) {
                         codigoEquipo = pendiente.codigoEquipo,
                         area = pendiente.area,
                         problema = pendiente.problema,
-                        descripcion = pendiente.descripcion
+                        descripcion = pendiente.descripcion,
+                        parkingId = pendiente.parkingId
                     )
+
                 )
             }.onSuccess { dao.borrar(pendiente.id) }
         }
@@ -123,11 +129,13 @@ class IncidenteRepository(context: Context) {
             .decodeList<EquipoFila>()
             .filter { it.codigo.equals(incidente.codigoEquipo.trim(), ignoreCase = true) }
 
-        val equipo = when (equiposCoincidentes.size) {
-            0 -> error("No encontré ese código de equipo en tus parkings asignados.")
-            1 -> equiposCoincidentes.first()
-            else -> error("Ese código aparece en más de un parking. Elige un código único.")
-        }
+
+        val equipo = equiposCoincidentes.singleOrNull {
+            it.parkingId == incidente.parkingId
+        } ?: error(
+            "No se encontró el equipo en el estacionamiento seleccionado."
+        )
+
 
         supabase.from("incidentes").insert(
             IncidenteNuevo(
@@ -153,7 +161,8 @@ data class IncidenteBorrador(
     val codigoEquipo: String,
     val area: String,
     val problema: String,
-    val descripcion: String
+    val descripcion: String,
+    val parkingId: String
 )
 
 @Serializable

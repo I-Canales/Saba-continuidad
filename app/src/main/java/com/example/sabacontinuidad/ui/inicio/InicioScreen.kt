@@ -17,6 +17,31 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.sabacontinuidad.data.Incidente
 import com.example.sabacontinuidad.ui.componentes.BarraNavegacion
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+
+
+
+private val estacionamientosSaba = listOf(
+    "Saba Arauco Estación Central",
+    "Saba Guardia Vieja",
+    "Saba Mall Plaza Tobalaba",
+    "Saba Marchant Pereira",
+    "Saba Parque Forestal",
+    "Saba Paseo Bulnes",
+    "Saba Pedro de Valdivia",
+    "Saba Plaza de Armas",
+    "Saba Plaza de la Ciudadanía",
+    "Saba Plaza Mekis",
+    "Saba Ricardo Lyon",
+    "Saba Santa Lucía",
+    "Saba Santa Rosa",
+    "Saba Territoria"
+)
+
 
 @Composable
 fun InicioScreen(
@@ -33,6 +58,50 @@ fun InicioScreen(
     val colores = MaterialTheme.colorScheme
     var dialogo by rememberSaveable { mutableStateOf<String?>(null) }
 
+
+    val contexto = LocalContext.current
+
+    val preferenciasParking = remember(contexto) {
+        contexto.getSharedPreferences(
+            "saba_estacionamientos",
+            android.content.Context.MODE_PRIVATE
+        )
+    }
+
+// Cada usuario guarda su propia selección.
+    val claveParking = remember(usuario) {
+        "parking_${usuario.trim().lowercase()}"
+    }
+
+    var parkingSeleccionado by rememberSaveable(usuario) {
+        mutableStateOf(
+            preferenciasParking.getString(
+                claveParking,
+                "Seleccionar estacionamiento"
+            ) ?: "Seleccionar estacionamiento"
+        )
+    }
+
+    fun seleccionarParking(nombre: String) {
+        parkingSeleccionado = nombre
+
+        preferenciasParking.edit()
+            .putString(claveParking, nombre)
+            .apply()
+    }
+
+
+    var mostrarSelectorParking by rememberSaveable {
+        mutableStateOf(false)
+    }
+
+    var busquedaParking by rememberSaveable {
+        mutableStateOf("")
+    }
+
+    val parkingsFiltrados = estacionamientosSaba.filter {
+        it.contains(busquedaParking.trim(), ignoreCase = true)
+    }
     val resumenIncidentes = when {
         errorCarga != null -> "No se pudieron cargar los incidentes."
         incidentes.isEmpty() -> "No hay incidentes cargados."
@@ -97,7 +166,9 @@ fun InicioScreen(
                 )
             }
 
-            TarjetaInicio(onClick = { dialogo = "Seleccionar parking" }) {
+            TarjetaInicio(onClick = {
+                mostrarSelectorParking = true
+            }) {
                 Row(
                     modifier = Modifier.padding(
                         start = 11.dp,
@@ -124,13 +195,13 @@ fun InicioScreen(
                             fontWeight = FontWeight.Bold
                         )
                     }
-
                     Text(
-                        text = "Demo Centro",
+                        text = parkingSeleccionado,
                         modifier = Modifier.weight(1f),
                         fontSize = 17.sp,
                         fontWeight = FontWeight.Medium
                     )
+
 
                     Text("⌄", fontSize = 20.sp)
                 }
@@ -229,6 +300,78 @@ fun InicioScreen(
                     Text("Entendido")
                 }
             }
+        }
+
+        if (mostrarSelectorParking) {
+            AlertDialog(
+                onDismissRequest = {
+                    mostrarSelectorParking = false
+                },
+                title = {
+                    Text("Seleccionar estacionamiento")
+                },
+                text = {
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        OutlinedTextField(
+                            value = busquedaParking,
+                            onValueChange = {
+                                busquedaParking = it
+                            },
+                            label = {
+                                Text("Buscar estacionamiento")
+                            },
+                            placeholder = {
+                                Text("Ej: Plaza de Armas")
+                            },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth()
+                        )
+
+                        Text(
+                            text = "${parkingsFiltrados.size} estacionamientos encontrados"
+                        )
+
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(max = 350.dp)
+                                .verticalScroll(rememberScrollState()),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            if (parkingsFiltrados.isEmpty()) {
+                                Text("No se encontraron estacionamientos.")
+                            } else {
+                                parkingsFiltrados.forEach { parking ->
+                                    TextButton(
+                                        onClick = {
+                                            seleccionarParking(parking)
+                                            busquedaParking = ""
+                                            mostrarSelectorParking = false
+                                        },
+                                        modifier = Modifier.fillMaxWidth()
+                                    ) {
+                                        Text(
+                                            text = parking,
+                                            modifier = Modifier.fillMaxWidth()
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                },
+                confirmButton = {
+                    TextButton(
+                        onClick = {
+                            mostrarSelectorParking = false
+                        }
+                    ) {
+                        Text("Cerrar")
+                    }
+                }
+            )
         }
     }
 

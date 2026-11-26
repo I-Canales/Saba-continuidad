@@ -14,6 +14,10 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import com.example.sabacontinuidad.data.ParkingRepository
+import com.example.sabacontinuidad.data.SupabaseClientProvider
+import io.github.jan.supabase.auth.auth
+import android.content.Context
 
 data class ReporteForm(
     val equipo: String = "",
@@ -49,6 +53,8 @@ data class ReporteForm(
 
 class IncidenteViewModel(application: Application) : AndroidViewModel(application) {
     private val repositorio = IncidenteRepository(application.applicationContext)
+
+    private val parkingRepository = ParkingRepository()
 
     val incidentes: StateFlow<List<Incidente>> = repositorio.incidentes
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
@@ -136,33 +142,84 @@ class IncidenteViewModel(application: Application) : AndroidViewModel(applicatio
         viewModelScope.launch { runCatching { repositorio.limpiarCache() } }
     }
 
-    private fun guardar(formulario: ReporteForm, alGuardar: () -> Unit) {
+    private suspend fun obtenerParkingId(): String {
+        val usuarioId = SupabaseClientProvider.client.auth
+            .currentUserOrNull()?.id
+            ?: error("Debes iniciar sesión con Microsoft.")
+
+        val preferencias = getApplication<Application>()
+            .getSharedPreferences(
+                "saba_parking_ids",
+                Context.MODE_PRIVATE
+            )
+
+        val resultado = runCatching {
+            parkingRepository.obtenerParkingSeleccionado()
+        }
+
+        if (resultado.isSuccess) {
+            val parkingId = resultado.getOrNull()
+                ?.takeIf { it.isNotBlank() }
+                ?: error(
+                    "Selecciona y guarda un estacionamiento en Supabase."
+                )
+
+            preferencias.edit()
+                .putString(usuarioId, parkingId)
+                .apply()
+
+            return parkingId
+        }
+
+        // Si falla la consulta remota, intenta recuperar
+        // el último UUID guardado localmente.
+        return preferencias.getString(usuarioId, null)
+            ?.takeIf { it.isNotBlank() }
+            ?: error(
+                "No se pudo recuperar el estacionamiento. " +
+                        "Conéctate a internet y vuelve a seleccionarlo."
+            )
+    }
+
+    private fun guardar(formulario: ReporteForm, alGuardar: () -> Unit){
         viewModelScope.launch {
             _cargando.value = true
+
             runCatching {
+                val parkingId = obtenerParkingId()
+
                 repositorio.guardar(
                     IncidenteBorrador(
                         codigoEquipo = formulario.equipo,
                         area = formulario.area,
                         problema = formulario.problema,
-                        descripcion = formulario.descripcion
+                        descripcion = formulario.descripcion,
+                        parkingId = parkingId
                     )
                 )
             }.onSuccess { resultado ->
+
                 if (resultado == ResultadoGuardado.PENDIENTE) {
-                    _aviso.value = "Sin conexión: el incidente quedó pendiente y se enviará al reconectar."
+                    _aviso.value =
+                        "Sin conexión: el incidente quedó pendiente " +
+                                "y se enviará al reconectar."
                 }
+
                 _form.value = ReporteForm()
                 alGuardar()
+
             }.onFailure { error ->
+
                 _form.update {
                     it.copy(
                         intentoEnviar = true,
                         avisoDuplicado = false,
-                        errorServidor = error.message ?: "No se pudo guardar el incidente."
+                        errorServidor = error.message
+                            ?: "No se pudo guardar el incidente."
                     )
                 }
             }
+
             _cargando.value = false
         }
     }

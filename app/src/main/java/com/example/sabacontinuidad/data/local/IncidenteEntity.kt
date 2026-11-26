@@ -1,3 +1,4 @@
+
 package com.example.sabacontinuidad.data.local
 
 import androidx.room.Entity
@@ -13,7 +14,8 @@ data class IncidenteEntity(
     val descripcion: String,
     val fecha: String,
     val pendiente: Boolean = false,
-    val codigoEquipo: String = ""
+    val codigoEquipo: String = "",
+    val parkingId: String = ""
 )
 
 fun IncidenteEntity.aModelo() = Incidente(
