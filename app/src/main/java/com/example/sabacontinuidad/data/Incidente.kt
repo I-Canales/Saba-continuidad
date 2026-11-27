@@ -1,3 +1,4 @@
+
 package com.example.sabacontinuidad.data
 
 data class Incidente(
@@ -7,5 +8,6 @@ data class Incidente(
     val problema: String,
     val descripcion: String,
     val fecha: String,
-    val pendiente: Boolean = false
+    val pendiente: Boolean = false,
+    val parkingId: String = ""
 )

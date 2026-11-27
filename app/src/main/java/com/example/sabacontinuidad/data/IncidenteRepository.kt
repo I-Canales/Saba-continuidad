@@ -1,3 +1,4 @@
+
 package com.example.sabacontinuidad.data
 
 import android.content.Context
@@ -16,33 +17,49 @@ import kotlinx.serialization.Serializable
 import java.time.LocalDateTime
 import java.util.UUID
 
-enum class ResultadoGuardado { ENVIADO, PENDIENTE }
+
+data class ResultadoGuardado(
+    val ticket: String,
+    val pendiente: Boolean
+)
 
 class IncidenteRepository(context: Context) {
+
     private val contexto = context.applicationContext
     private val supabase = SupabaseClientProvider.client
     private val dao = AppDatabase.obtener(contexto).incidenteDao()
 
-    /** Lo que ve la app: siempre sale de la base local (Room). */
+    // La app observa los incidentes guardados en Room.
     val incidentes: Flow<List<Incidente>> =
-        dao.observarTodos().map { lista -> lista.map { it.aModelo() } }
+        dao.observarTodos().map { lista ->
+            lista.map { it.aModelo() }
+        }
 
-    /** Reenvía los pendientes y descarga lo último de Supabase. Devuelve false si no hay internet. */
     suspend fun sincronizar(): Boolean {
         if (!hayInternet()) return false
+
         reenviarPendientes()
         descargarYGuardar()
+
         return true
     }
 
-    suspend fun guardar(borrador: IncidenteBorrador): ResultadoGuardado {
+
+    suspend fun guardar(
+        borrador: IncidenteBorrador
+    ): ResultadoGuardado {
+
         require(borrador.parkingId.isNotBlank()) {
-            "Selecciona un estacionamiento antes de registrar un incidente."
+            "Selecciona un estacionamiento antes de registrar."
         }
+
+        // Este será el ID real del reporte en Supabase.
+        val ticket = UUID.randomUUID().toString()
+
         if (!hayInternet()) {
             dao.upsert(
                 IncidenteEntity(
-                    id = "local-${UUID.randomUUID()}",
+                    id = ticket,
                     equipo = borrador.codigoEquipo.trim(),
                     area = borrador.area,
                     problema = borrador.problema,
@@ -53,93 +70,151 @@ class IncidenteRepository(context: Context) {
                     parkingId = borrador.parkingId
                 )
             )
-            return ResultadoGuardado.PENDIENTE
+
+            return ResultadoGuardado(
+                ticket = ticket,
+                pendiente = true
+            )
         }
 
-        enviarARemoto(borrador)
-        runCatching { descargarYGuardar() }
-        return ResultadoGuardado.ENVIADO
+        // El incidente se envía usando exactamente este UUID.
+        enviarARemoto(
+            incidente = borrador,
+            ticket = ticket
+        )
+
+        // La sincronización no debe invalidar un envío exitoso.
+        runCatching {
+            descargarYGuardar()
+        }
+
+        return ResultadoGuardado(
+            ticket = ticket,
+            pendiente = false
+        )
     }
+
 
     suspend fun limpiarCache() {
         dao.borrarEnviados()
     }
 
+
     private suspend fun reenviarPendientes() {
         dao.pendientes().forEach { pendiente ->
+
             runCatching {
+                val ticket = runCatching {
+                    UUID.fromString(pendiente.id).toString()
+                }.getOrElse {
+                    // Compatibilidad con pendientes antiguos
+                    // identificados como "local-...".
+                    pendiente.id.removePrefix("local-")
+                        .let { valor ->
+                            runCatching {
+                                UUID.fromString(valor).toString()
+                            }.getOrElse {
+                                UUID.randomUUID().toString()
+                            }
+                        }
+                }
+
                 enviarARemoto(
-                    IncidenteBorrador(
+                    incidente = IncidenteBorrador(
                         codigoEquipo = pendiente.codigoEquipo,
                         area = pendiente.area,
                         problema = pendiente.problema,
                         descripcion = pendiente.descripcion,
                         parkingId = pendiente.parkingId
-                    )
-
+                    ),
+                    ticket = ticket
                 )
-            }.onSuccess { dao.borrar(pendiente.id) }
+            }.onSuccess {
+                dao.borrar(pendiente.id)
+            }
         }
     }
 
+
     private suspend fun descargarYGuardar() {
+
         val remotos = descargar()
-        dao.reemplazarEnviados(remotos.map { it.aEntidad() })
+
+        dao.reemplazarEnviados(
+            remotos.map { it.aEntidad() }
+        )
     }
 
     private suspend fun descargar(): List<Incidente> {
-        val parkingsAsignados = supabase.from("parkings")
-            .select()
-            .decodeList<ParkingFila>()
-        if (parkingsAsignados.isEmpty()) {
-            error("Tu usuario aún no está asignado a un parking. Pide al administrador que te agregue en parking_miembros.")
-        }
 
-        val filas = supabase.from("incidentes")
+        // Las políticas RLS limitan los incidentes
+        // visibles a los parkings autorizados.
+        val filas = supabase
+            .from("incidentes")
             .select()
             .decodeList<IncidenteFila>()
 
         if (filas.isEmpty()) return emptyList()
 
-        val equipos = supabase.from("equipos")
+        val equipos = supabase
+            .from("equipos")
             .select()
             .decodeList<EquipoFila>()
             .associateBy { it.id }
 
         return filas.map { fila ->
+
             val equipo = equipos[fila.equipoId]
+
             Incidente(
                 id = fila.id,
-                equipo = equipo?.let { "${it.codigo} · ${it.nombre}" } ?: fila.equipoId,
+
+                equipo = equipo?.let {
+                    "${it.codigo} · ${it.nombre}"
+                } ?: fila.equipoId,
+
                 area = fila.area,
                 problema = fila.problema,
                 descripcion = fila.descripcion,
-                fecha = fila.creadoEn
+                fecha = fila.creadoEn,
+                pendiente = false,
+                parkingId = fila.parkingId
             )
         }
     }
 
-    private suspend fun enviarARemoto(incidente: IncidenteBorrador) {
-        val usuarioId = supabase.auth.currentUserOrNull()?.id
-            ?: error("La sesión de Supabase no está activa. Vuelve a iniciar sesión.")
 
-        // RLS devuelve únicamente equipos de los parkings asignados al usuario.
-        val equiposCoincidentes = supabase.from("equipos")
+    private suspend fun enviarARemoto(
+        incidente: IncidenteBorrador,
+        ticket: String
+    ) {
+        val usuarioId = supabase.auth.currentUserOrNull()?.id
+            ?: error(
+                "Tu sesión no está activa. " +
+                        "Vuelve a iniciar sesión con Microsoft."
+            )
+
+        val equipos = supabase
+            .from("equipos")
             .select()
             .decodeList<EquipoFila>()
-            .filter { it.codigo.equals(incidente.codigoEquipo.trim(), ignoreCase = true) }
 
-
-        val equipo = equiposCoincidentes.singleOrNull {
-            it.parkingId == incidente.parkingId
+        val equipo = equipos.firstOrNull {
+            it.parkingId == incidente.parkingId &&
+                    it.codigo.equals(
+                        incidente.codigoEquipo.trim(),
+                        ignoreCase = true
+                    )
         } ?: error(
-            "No se encontró el equipo en el estacionamiento seleccionado."
+            "No se encontró el equipo en el " +
+                    "estacionamiento seleccionado."
         )
 
-
+        // Se inserta el reporte con un ticket ya conocido.
         supabase.from("incidentes").insert(
             IncidenteNuevo(
-                parkingId = equipo.parkingId,
+                id = ticket,
+                parkingId = incidente.parkingId,
                 equipoId = equipo.id,
                 reportadoPor = usuarioId,
                 area = incidente.area,
@@ -149,11 +224,22 @@ class IncidenteRepository(context: Context) {
         )
     }
 
+
     private fun hayInternet(): Boolean {
-        val cm = contexto.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
-        val capacidades = cm.getNetworkCapabilities(cm.activeNetwork) ?: return false
-        return capacidades.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
-                capacidades.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+
+        val cm = contexto.getSystemService(
+            Context.CONNECTIVITY_SERVICE
+        ) as ConnectivityManager
+
+        val capacidades = cm.getNetworkCapabilities(
+            cm.activeNetwork
+        ) ?: return false
+
+        return capacidades.hasCapability(
+            NetworkCapabilities.NET_CAPABILITY_INTERNET
+        ) && capacidades.hasCapability(
+            NetworkCapabilities.NET_CAPABILITY_VALIDATED
+        )
     }
 }
 
@@ -166,32 +252,52 @@ data class IncidenteBorrador(
 )
 
 @Serializable
-private data class ParkingFila(val id: String)
-
-@Serializable
 private data class IncidenteFila(
     val id: String,
-    @SerialName("equipo_id") val equipoId: String,
+
+    @SerialName("parking_id")
+    val parkingId: String,
+
+    @SerialName("equipo_id")
+    val equipoId: String,
+
     val area: String,
     val problema: String,
     val descripcion: String,
-    @SerialName("creado_en") val creadoEn: String
+
+    @SerialName("creado_en")
+    val creadoEn: String
 )
 
 @Serializable
 private data class EquipoFila(
     val id: String,
-    @SerialName("parking_id") val parkingId: String,
+
+    @SerialName("parking_id")
+    val parkingId: String,
+
     val codigo: String,
-    val nombre: String
+    val nombre: String,
+    val area: String,
+    val activo: Boolean = true
 )
+
 
 @Serializable
 private data class IncidenteNuevo(
-    @SerialName("parking_id") val parkingId: String,
-    @SerialName("equipo_id") val equipoId: String,
-    @SerialName("reportado_por") val reportadoPor: String,
+    val id: String,
+
+    @SerialName("parking_id")
+    val parkingId: String,
+
+    @SerialName("equipo_id")
+    val equipoId: String,
+
+    @SerialName("reportado_por")
+    val reportadoPor: String,
+
     val area: String,
     val problema: String,
     val descripcion: String
 )
+

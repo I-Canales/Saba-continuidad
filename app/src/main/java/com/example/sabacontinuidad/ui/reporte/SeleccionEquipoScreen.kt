@@ -24,6 +24,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.sabacontinuidad.data.EquipoParking
+import com.example.sabacontinuidad.data.EquipoRepository
 
 
 private val Verde = Color(0xFF0D5B47)
@@ -33,14 +35,6 @@ private val Secundario = Color(0xFF7D8884)
 private val Borde = Color(0xFFDCE4DF)
 private val Fondo = Color.White
 
-private data class EquipoOpcion(val nombre: String, val codigo: String, val detalle: String, val barrera: Boolean)
-
-private val equiposDemo = listOf(
-    EquipoOpcion("Cajero 4", "CAJ-04", "Nivel -1", barrera = false),
-    EquipoOpcion("Barrera de salida 2", "SAL-02", "Salida", barrera = true)
-)
-
-
 @Composable
 fun SeleccionEquipoScreen(
     codigoActual: String,
@@ -48,23 +42,57 @@ fun SeleccionEquipoScreen(
     alContinuar: () -> Unit,
     alVolver: () -> Unit,
     parkingSeleccionado: String,
+    parkingId: String?
 ) {
+
     var busqueda by remember { mutableStateOf("") }
 
-
-
-    LaunchedEffect(codigoActual) {
-        if (codigoActual.isBlank()) alElegirEquipo("CAJ-04")
+    var equipos by remember(parkingId) {
+        mutableStateOf<List<EquipoParking>>(emptyList())
     }
 
-    val visibles = remember(busqueda) {
-        equiposDemo.filter {
-            it.nombre.contains(busqueda, ignoreCase = true) ||
-                    it.codigo.contains(busqueda, ignoreCase = true) ||
-                    it.detalle.contains(busqueda, ignoreCase = true)
+    var cargandoEquipos by remember(parkingId) {
+        mutableStateOf(false)
+    }
+
+    var errorEquipos by remember(parkingId) {
+        mutableStateOf<String?>(null)
+    }
+
+    LaunchedEffect(parkingId) {
+        equipos = emptyList()
+        errorEquipos = null
+
+        if (parkingId.isNullOrBlank()) {
+            errorEquipos =
+                "Selecciona un estacionamiento desde Inicio."
+            return@LaunchedEffect
+        }
+
+        cargandoEquipos = true
+
+        try {
+            equipos = EquipoRepository()
+                .obtenerEquipos(parkingId)
+
+        } catch (e: Exception) {
+            errorEquipos = e.message
+                ?: "No se pudieron cargar los equipos."
+        } finally {
+            cargandoEquipos = false
         }
     }
-    val codigoExterno = codigoActual.isNotBlank() && equiposDemo.none { it.codigo == codigoActual }
+
+    val visibles = equipos.filter {
+        it.nombre.contains(busqueda, ignoreCase = true) ||
+                it.codigo.contains(busqueda, ignoreCase = true) ||
+                it.area.contains(busqueda, ignoreCase = true)
+    }
+
+    val codigoValido = equipos.any {
+        it.codigo.equals(codigoActual, ignoreCase = true)
+    }
+
 
     Column(
         modifier = Modifier
@@ -163,42 +191,103 @@ fun SeleccionEquipoScreen(
                 }
             }
 
-            visibles.forEach { equipo ->
-                val marcado = codigoActual.equals(equipo.codigo, ignoreCase = true)
-                FilaEquipo(
-                    nombre = equipo.nombre, codigo = equipo.codigo,
-                    detalle = equipo.detalle, barrera = equipo.barrera,
-                    seleccionado = marcado,
-                    onClick = { alElegirEquipo(equipo.codigo) }
+
+            if (cargandoEquipos) {
+                Text(
+                    text = "Cargando equipos...",
+                    color = Secundario,
+                    fontSize = 12.sp
                 )
             }
-            if (visibles.isEmpty()) {
-                Text("No se encontraron equipos con esa búsqueda.", fontSize = 12.sp,
-                    color = Secundario, modifier = Modifier.padding(vertical = 12.dp))
+
+            errorEquipos?.let { mensaje ->
+                Text(
+                    text = mensaje,
+                    color = Color.Red,
+                    fontSize = 12.sp
+                )
             }
-            if (codigoExterno) {
-                FilaEquipo(nombre = "Equipo seleccionado", codigo = codigoActual,
-                    detalle = "Código ingresado previamente", barrera = false,
-                    seleccionado = true, onClick = { alElegirEquipo(codigoActual) })
+
+            visibles.forEach { equipo ->
+
+                val marcado = codigoActual.equals(
+                    equipo.codigo,
+                    ignoreCase = true
+                )
+
+                FilaEquipo(
+                    nombre = equipo.nombre,
+                    codigo = equipo.codigo,
+                    detalle = equipo.area,
+                    barrera = equipo.codigo.startsWith(
+                        "SAL-",
+                        ignoreCase = true
+                    ),
+                    seleccionado = marcado,
+                    onClick = {
+                        alElegirEquipo(equipo.codigo)
+                    }
+                )
             }
+
+            if (!cargandoEquipos &&
+                errorEquipos == null &&
+                visibles.isEmpty()
+            ) {
+                Text(
+                    text = if (equipos.isEmpty()) {
+                        "Este estacionamiento no tiene equipos " +
+                                "disponibles para tu usuario."
+                    } else {
+                        "No se encontraron equipos con esa búsqueda."
+                    },
+                    color = Secundario,
+                    fontSize = 12.sp,
+                    modifier = Modifier.padding(vertical = 12.dp)
+                )
+            }
+
         }
 
+
         Box(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 46.dp)
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 46.dp)
                 .padding(top = 10.dp, bottom = 34.dp)
                 .height(45.dp)
                 .clip(RoundedCornerShape(7.dp))
-                .background(if (codigoActual.isBlank()) Verde.copy(alpha = .55f) else Verde)
-                .clickable(enabled = codigoActual.isNotBlank(), onClick = alContinuar),
+                .background(
+                    if (codigoValido) Verde
+                    else Verde.copy(alpha = 0.55f)
+                )
+                .clickable(
+                    enabled = codigoValido,
+                    onClick = alContinuar
+                ),
             contentAlignment = Alignment.Center
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Continuar", color = Color.White, fontSize = 14.sp,
-                    fontWeight = FontWeight.SemiBold)
+            Row(
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "Continuar",
+                    color = Color.White,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
+
                 Spacer(Modifier.width(10.dp))
-                Text("›", color = Color.White, fontSize = 22.sp, lineHeight = 20.sp)
+
+                Text(
+                    text = "›",
+                    color = Color.White,
+                    fontSize = 22.sp,
+                    lineHeight = 20.sp
+                )
             }
         }
+
     }
 }
 

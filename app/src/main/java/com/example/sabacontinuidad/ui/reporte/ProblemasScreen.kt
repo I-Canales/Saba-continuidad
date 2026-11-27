@@ -168,7 +168,7 @@ fun ProblemaScreen(
 
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Fotografía", color = S05Texto, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                Text(" · opcional", color = S05Gris, fontSize = 13.sp)
+                Text("  · mínimo 10 caracteres", color = S05Gris, fontSize = 13.sp)
             }
             Spacer(Modifier.height(7.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {

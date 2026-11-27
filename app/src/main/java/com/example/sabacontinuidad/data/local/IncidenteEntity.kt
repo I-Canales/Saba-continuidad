@@ -25,7 +25,8 @@ fun IncidenteEntity.aModelo() = Incidente(
     problema = problema,
     descripcion = descripcion,
     fecha = fecha,
-    pendiente = pendiente
+    pendiente = pendiente,
+    parkingId = parkingId
 )
 
 fun Incidente.aEntidad() = IncidenteEntity(
@@ -35,5 +36,7 @@ fun Incidente.aEntidad() = IncidenteEntity(
     problema = problema,
     descripcion = descripcion,
     fecha = fecha,
-    pendiente = pendiente
+    pendiente = pendiente,
+    codigoEquipo = equipo.substringBefore(" ·").trim(),
+    parkingId = parkingId
 )

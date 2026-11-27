@@ -25,6 +25,7 @@ import com.example.sabacontinuidad.viewmodel.IncidenteViewModel
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import com.example.sabacontinuidad.data.ResultadoGuardado
 
 
 private val VerdeS06 = Color(0xFF0E5A47)
@@ -39,7 +40,7 @@ fun RevisionReporteScreen(
     vm: IncidenteViewModel,
     alVolver: () -> Unit,
     alEditar: () -> Unit,
-    alEnviado: () -> Unit,
+    alEnviado: (ResultadoGuardado) -> Unit,
     alLlamarSoporte: () -> Unit = {},
     parking: String = "Demo Centro",
     nombreReportante: String = "Modo demostración",
