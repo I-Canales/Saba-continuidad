@@ -184,6 +184,7 @@ class IncidenteRepository(context: Context) {
     }
 
 
+
     private suspend fun enviarARemoto(
         incidente: IncidenteBorrador,
         ticket: String
@@ -194,30 +195,47 @@ class IncidenteRepository(context: Context) {
                         "Vuelve a iniciar sesión con Microsoft."
             )
 
+        // Obtener los equipos registrados en Supabase.
         val equipos = supabase
             .from("equipos")
             .select()
             .decodeList<EquipoFila>()
 
+        // Buscar el equipo que pertenece al parking elegido.
         val equipo = equipos.firstOrNull {
             it.parkingId == incidente.parkingId &&
                     it.codigo.equals(
                         incidente.codigoEquipo.trim(),
                         ignoreCase = true
-                    )
+                    ) &&
+                    it.activo
         } ?: error(
-            "No se encontró el equipo en el " +
-                    "estacionamiento seleccionado."
+            "No se encontró un equipo activo en " +
+                    "el estacionamiento seleccionado."
         )
 
-        // Se inserta el reporte con un ticket ya conocido.
+        // Usar el área real del equipo almacenada en Supabase.
+        val areaEquipo = equipo.area
+
+        require(
+            areaEquipo in listOf(
+                "Norte",
+                "Sur",
+                "Acceso",
+                "Pagos"
+            )
+        ) {
+            "El equipo seleccionado tiene un área no válida."
+        }
+
+        // Insertar el reporte con su ticket real.
         supabase.from("incidentes").insert(
             IncidenteNuevo(
                 id = ticket,
                 parkingId = incidente.parkingId,
                 equipoId = equipo.id,
                 reportadoPor = usuarioId,
-                area = incidente.area,
+                area = areaEquipo,
                 problema = incidente.problema,
                 descripcion = incidente.descripcion.trim()
             )
