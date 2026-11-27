@@ -5,14 +5,15 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.sabacontinuidad.data.AuthRepository
 import io.github.jan.supabase.auth.status.SessionStatus
+import io.github.jan.supabase.auth.user.UserInfo
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.contentOrNull
 
 data class AuthUiState(
     val cargando: Boolean = true,
@@ -28,7 +29,6 @@ class AuthViewModel(
     private val repositorio = AuthRepository()
 
     private val _estado = MutableStateFlow(AuthUiState())
-
     val estado: StateFlow<AuthUiState> = _estado.asStateFlow()
 
     init {
@@ -36,28 +36,18 @@ class AuthViewModel(
             repositorio.estadoSesion.collect { sesion ->
                 when (sesion) {
                     SessionStatus.Initializing -> {
-                        _estado.update {
-                            it.copy(cargando = true)
-                        }
+                        _estado.update { it.copy(cargando = true) }
                     }
 
                     is SessionStatus.Authenticated -> {
                         val cuenta = sesion.session.user
-                        val usuario = cuenta?.email
-                            ?: cuenta?.id
-                            ?: "Usuario Microsoft"
-
-                        val nombreCuenta = listOf("full_name", "name").firstNotNullOfOrNull { campo ->
-                            (cuenta?.userMetadata?.get(campo) as? JsonPrimitive)
-                                ?.contentOrNull
-                                ?.trim()
-                                ?.takeIf { it.isNotEmpty() }
-                        }
 
                         _estado.value = AuthUiState(
                             cargando = false,
-                            usuario = usuario,
-                            nombreCuenta = nombreCuenta
+                            usuario = cuenta?.email
+                                ?: cuenta?.id
+                                ?: "Usuario Microsoft",
+                            nombreCuenta = cuenta?.let { obtenerNombreCuenta(it) }
                         )
                     }
 
@@ -83,14 +73,45 @@ class AuthViewModel(
         }
     }
 
+    private fun obtenerNombreCuenta(cuenta: UserInfo): String? {
+        val identidadMicrosoft = cuenta.identities
+            .orEmpty()
+            .firstOrNull { it.provider.equals("azure", ignoreCase = true) }
+            ?.identityData
+
+        val perfiles = listOfNotNull(identidadMicrosoft, cuenta.userMetadata)
+
+        // Primero buscamos el nombre completo que entrega la cuenta.
+        for (perfil in perfiles) {
+            for (campo in listOf("full_name", "name", "displayName", "display_name")) {
+                perfil.texto(campo)?.let { return it }
+            }
+        }
+
+        // Algunas cuentas entregan el nombre y el apellido por separado.
+        for (perfil in perfiles) {
+            val nombre = perfil.texto("given_name") ?: perfil.texto("givenName")
+            val apellido = perfil.texto("family_name") ?: perfil.texto("surname")
+
+            if (nombre != null) {
+                return listOfNotNull(nombre, apellido).joinToString(" ")
+            }
+        }
+
+        return null
+    }
+
+    private fun JsonObject.texto(campo: String): String? {
+        val valor = this[campo] as? JsonPrimitive ?: return null
+        if (!valor.isString) return null
+        return valor.content.trim().takeIf { it.isNotEmpty() }
+    }
+
     fun iniciarSesion() {
         if (_estado.value.cargando) return
 
         _estado.update {
-            it.copy(
-                cargando = true,
-                mensaje = null
-            )
+            it.copy(cargando = true, mensaje = null)
         }
 
         viewModelScope.launch {
@@ -103,9 +124,7 @@ class AuthViewModel(
                     error.message ?: "No se pudo iniciar sesión con Microsoft."
                 )
             } finally {
-                _estado.update {
-                    it.copy(cargando = false)
-                }
+                _estado.update { it.copy(cargando = false) }
             }
         }
     }
@@ -114,10 +133,7 @@ class AuthViewModel(
         if (_estado.value.cargando) return
 
         _estado.update {
-            it.copy(
-                cargando = true,
-                mensaje = null
-            )
+            it.copy(cargando = true, mensaje = null)
         }
 
         viewModelScope.launch {
@@ -132,17 +148,13 @@ class AuthViewModel(
                     )
                 }
             } finally {
-                _estado.update {
-                    it.copy(cargando = false)
-                }
+                _estado.update { it.copy(cargando = false) }
             }
         }
     }
 
     fun cerrarMensaje() {
-        _estado.update {
-            it.copy(mensaje = null)
-        }
+        _estado.update { it.copy(mensaje = null) }
     }
 
     fun reportarErrorLogin(mensaje: String?) {

@@ -1,5 +1,6 @@
 package com.example.sabacontinuidad.ui.reporte
 
+import androidx.compose.material3.MaterialTheme
 import android.app.Activity
 import android.content.ActivityNotFoundException
 import android.content.Intent
@@ -40,13 +41,13 @@ import androidx.compose.ui.viewinterop.AndroidView
 import com.example.sabacontinuidad.viewmodel.IncidenteViewModel
 
 
-private val S05Verde = Color(0xFF0E5A47)
-private val S05VerdeSuave = Color(0xFFE2F1EA)
-private val S05Texto = Color(0xFF14231E)
-private val S05Gris = Color(0xFF5E6B65)
-private val S05Borde = Color(0xFFD9E1DD)
-private val S05Superficie = Color(0xFFF3F5F4)
-private val S05Rojo = Color(0xFFB62222)
+private val S05Verde: Color @Composable get() = MaterialTheme.colorScheme.primary
+private val S05VerdeSuave: Color @Composable get() = MaterialTheme.colorScheme.primaryContainer
+private val S05Texto: Color @Composable get() = MaterialTheme.colorScheme.onSurface
+private val S05Gris: Color @Composable get() = MaterialTheme.colorScheme.onSurfaceVariant
+private val S05Borde: Color @Composable get() = MaterialTheme.colorScheme.outlineVariant
+private val S05Superficie: Color @Composable get() = MaterialTheme.colorScheme.surfaceContainer
+private val S05Rojo: Color @Composable get() = MaterialTheme.colorScheme.error
 
 private val opcionesProblemaS05 = listOf("No imprime comprobante", "No acepta tarjeta", "Otro")
 
@@ -91,7 +92,7 @@ fun ProblemaScreen(
     }
 
     Column(
-        modifier = Modifier.fillMaxSize().background(Color.White)
+        modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)
             .windowInsetsPadding(WindowInsets.safeDrawing)
     ) {
         Column(
@@ -131,7 +132,7 @@ fun ProblemaScreen(
                     }
                     Box(
                         Modifier.height(34.dp).border(1.dp, S05Borde, RoundedCornerShape(8.dp))
-                            .clip(RoundedCornerShape(8.dp)).background(Color.White)
+                            .clip(RoundedCornerShape(8.dp)).background(MaterialTheme.colorScheme.surface)
                             .clickable(onClick = alCambiarEquipo).padding(horizontal = 14.dp),
                         contentAlignment = Alignment.Center
                     ) { Text("Cambiar", fontSize = 14.sp, color = S05Texto, fontWeight = FontWeight.SemiBold) }
@@ -185,7 +186,7 @@ fun ProblemaScreen(
                         }
                         Box(
                             Modifier.align(Alignment.TopEnd).padding(7.dp).size(25.dp)
-                                .background(Color.White, CircleShape).clickable {
+                                .background(MaterialTheme.colorScheme.surface, CircleShape).clickable {
                                     fotoUri = null
                                     mostrarFotoEjemplo = false
                                 }, contentAlignment = Alignment.Center
@@ -220,6 +221,7 @@ fun ProblemaScreen(
                         .padding(horizontal = 12.dp, vertical = 9.dp)
                 ) {
                     BasicTextField(
+                        cursorBrush = androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.primary),
                         value = form.descripcion,
                         onValueChange = vm::onDescripcion,
                         modifier = Modifier.fillMaxWidth(),
@@ -276,7 +278,7 @@ fun ProblemaScreen(
                     alContinuar()
                 }, contentAlignment = Alignment.Center
             ) {
-                Text("Continuar   ›", fontSize = 16.sp, color = Color.White,
+                Text("Continuar   ›", fontSize = 16.sp, color = MaterialTheme.colorScheme.onPrimary,
                     fontWeight = FontWeight.SemiBold)
             }
             Spacer(Modifier.height(7.dp))
@@ -351,9 +353,9 @@ private fun S05Stepper() {
 private fun S05PasoCirculo(texto: String, activo: Boolean = false, completado: Boolean = false) {
     Box(Modifier.size(40.dp).border(if (activo) 3.dp else 2.dp,
         if (activo || completado) S05Verde else S05Borde, CircleShape)
-        .background(if (completado) S05Verde else Color.White, CircleShape),
+        .background(if (completado) S05Verde else MaterialTheme.colorScheme.surface, CircleShape),
         contentAlignment = Alignment.Center) {
-        Text(texto, color = if (completado) Color.White else if (activo) S05Verde else S05Gris,
+        Text(texto, color = if (completado) MaterialTheme.colorScheme.onPrimary else if (activo) S05Verde else S05Gris,
             fontSize = 18.sp, fontWeight = FontWeight.Bold)
     }
 }

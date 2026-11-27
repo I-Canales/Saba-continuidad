@@ -23,7 +23,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-private val VerdeExito = Color(0xFF0E5A47)
+private val VerdeExito: Color @Composable get() = MaterialTheme.colorScheme.primary
 
 @Composable
 fun ReporteEnviadoScreen(
@@ -74,7 +74,7 @@ fun ReporteEnviadoScreen(
                 androidx.compose.material3.Icon(
                     imageVector = Icons.Default.Check,
                     contentDescription = null,
-                    tint = Color.White,
+                    tint = MaterialTheme.colorScheme.onPrimary,
                     modifier = Modifier.size(45.dp)
                 )
             }
@@ -180,12 +180,11 @@ fun ReporteEnviadoScreen(
                 text = "Volver al inicio",
                 fontSize = 16.sp,
                 fontWeight = FontWeight.SemiBold,
-                color = Color.White
+                color = MaterialTheme.colorScheme.onPrimary
             )
         }
 
         Spacer(Modifier.height(28.dp))
     }
 }
-
 

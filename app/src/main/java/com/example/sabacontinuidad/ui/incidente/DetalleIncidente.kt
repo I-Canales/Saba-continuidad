@@ -20,6 +20,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -34,18 +35,18 @@ import androidx.compose.foundation.BorderStroke
 
 
 internal object IncColor {
-    val Green = Color(0xFF0F5C45)
-    val GreenSoft = Color(0xFFE2F0E7)
-    val GreenBorder = Color(0xFFBBD9C6)
-    val BlueSoft = Color(0xFFE3EBF6)
-    val BlueText = Color(0xFF244A7C)
-    val AmberSoft = Color(0xFFFCE9CF)
-    val AmberText = Color(0xFF8A6A1B)
-    val Red = Color(0xFFC62828)
-    val Ink = Color(0xFF1A1F1C)
-    val Muted = Color(0xFF6B736E)
-    val Border = Color(0xFFDDE2DF)
-    val Gray = Color(0xFFF0F2F1)
+    val Green: Color @Composable get() = MaterialTheme.colorScheme.primary
+    val GreenSoft: Color @Composable get() = MaterialTheme.colorScheme.primaryContainer
+    val GreenBorder: Color @Composable get() = MaterialTheme.colorScheme.outlineVariant
+    val BlueSoft: Color @Composable get() = if (MaterialTheme.colorScheme.surface.luminance() < 0.5f) Color(0xFF23374C) else Color(0xFFE3EBF6)
+    val BlueText: Color @Composable get() = if (MaterialTheme.colorScheme.surface.luminance() < 0.5f) Color(0xFFBDD8FA) else Color(0xFF244A7C)
+    val AmberSoft: Color @Composable get() = if (MaterialTheme.colorScheme.surface.luminance() < 0.5f) Color(0xFF453417) else Color(0xFFFCE9CF)
+    val AmberText: Color @Composable get() = if (MaterialTheme.colorScheme.surface.luminance() < 0.5f) Color(0xFFFFDB96) else Color(0xFF8A6A1B)
+    val Red: Color @Composable get() = MaterialTheme.colorScheme.onErrorContainer
+    val Ink: Color @Composable get() = MaterialTheme.colorScheme.onSurface
+    val Muted: Color @Composable get() = MaterialTheme.colorScheme.onSurfaceVariant
+    val Border: Color @Composable get() = MaterialTheme.colorScheme.outlineVariant
+    val Gray: Color @Composable get() = MaterialTheme.colorScheme.surfaceContainer
 }
 
 enum class TimelineType { Report, Call, Visit }
@@ -120,7 +121,7 @@ internal fun IncHeader(
 ) {
     Column(
         Modifier.fillMaxWidth()
-            .background(Color.White)
+            .background(MaterialTheme.colorScheme.surface)
             .padding(horizontal = 16.dp, vertical = 8.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -141,7 +142,7 @@ internal fun IncHeader(
 @Composable
 internal fun IncCard(
     modifier: Modifier = Modifier,
-    fill: Color = Color.White,
+    fill: Color = MaterialTheme.colorScheme.surface,
     outline: Color = IncColor.Border,
     onClick: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit
@@ -165,16 +166,16 @@ internal fun IncAction(
     danger: Boolean = false
 ) {
     val bg = when {
-        danger -> Color(0xFFFDECEC)
+        danger -> MaterialTheme.colorScheme.errorContainer
         filled -> IncColor.Green
-        else -> Color.White
+        else -> MaterialTheme.colorScheme.surface
     }
     val fg = when {
         danger -> IncColor.Red
-        filled -> Color.White
+        filled -> MaterialTheme.colorScheme.onPrimary
         else -> IncColor.Green
     }
-    val outline = if (danger) Color(0xFFE9A8A8) else IncColor.Green
+    val outline = if (danger) MaterialTheme.colorScheme.error else IncColor.Green
 
     Row(
         Modifier.fillMaxWidth().height(46.dp).clip(RoundedCornerShape(10.dp))
@@ -228,7 +229,7 @@ fun IncidentDetailScreen(
 ) {
     Scaffold(
         modifier = modifier,
-        containerColor = Color.White,
+        containerColor = MaterialTheme.colorScheme.surface,
         bottomBar = { IncBottomBar(onSelect = onNavSelect) }
     ) { padding ->
         Column(Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState())) {
@@ -293,6 +294,7 @@ fun IncidentDetailScreen(
 
 @Composable
 private fun TimelineRowInc(entry: TimelineEntry, last: Boolean) {
+    val colorLinea = IncColor.Green
     val icon = when (entry.type) {
         TimelineType.Report -> Icons.Outlined.Description
         TimelineType.Call -> Icons.Outlined.Phone
@@ -304,7 +306,7 @@ private fun TimelineRowInc(entry: TimelineEntry, last: Boolean) {
             Modifier.width(20.dp).fillMaxHeight().drawBehind {
                 if (!last) {
                     drawLine(
-                        color = IncColor.Green,
+                        color = colorLinea,
                         start = Offset(size.width / 2, 18.dp.toPx()),
                         end = Offset(size.width / 2, size.height),
                         strokeWidth = 2.dp.toPx()
@@ -316,7 +318,7 @@ private fun TimelineRowInc(entry: TimelineEntry, last: Boolean) {
                 Modifier.size(20.dp).clip(CircleShape).background(IncColor.Green).align(Alignment.TopCenter),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(Icons.Filled.Check, null, tint = Color.White, modifier = Modifier.size(13.dp))
+                Icon(Icons.Filled.Check, null, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(13.dp))
             }
         }
 

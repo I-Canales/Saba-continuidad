@@ -6,9 +6,18 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.collectAsState
+import androidx.compose.ui.Modifier
+import androidx.lifecycle.lifecycleScope
+import com.example.sabacontinuidad.data.local.AppDatabase
+import com.example.sabacontinuidad.data.local.PreferenciaTemaEntity
+import com.example.sabacontinuidad.ui.configuraciones.ModoTema
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import com.example.sabacontinuidad.data.SupabaseClientProvider
 import com.example.sabacontinuidad.navigation.AppNavigation
 import com.example.sabacontinuidad.ui.configuraciones.PreferenciaTema
@@ -26,23 +35,32 @@ class MainActivity : ComponentActivity() {
         manejarDeeplink(intent)
 
         setContent {
-            val preferenciaTema = remember {
-                PreferenciaTema(applicationContext)
+            val dao = remember { AppDatabase.obtener(applicationContext).preferenciaTemaDao() }
+            val modos = remember(dao) {
+                dao.observarModo()
+                    .onStart {
+                        val anterior = PreferenciaTema(applicationContext).leer()
+                        dao.inicializar(PreferenciaTemaEntity(modo = anterior.name))
+                    }
+                    .map { valor ->
+                        ModoTema.entries.firstOrNull { it.name == valor } ?: ModoTema.SISTEMA
+                    }
             }
-
-            var modo by remember {
-                mutableStateOf(preferenciaTema.leer())
-            }
+            val guardado by modos.collectAsState(initial = null)
+            val modo = guardado ?: return@setContent
 
             SabaContinuidadTheme(darkTheme = modo.usaTemaOscuro()) {
-                AppNavigation(
-                    authVm = authViewModel,
-                    modo = modo,
-                    alElegirModo = { nuevoModo ->
-                        modo = nuevoModo
-                        preferenciaTema.guardar(nuevoModo)
-                    }
-                )
+                Surface(modifier = Modifier.fillMaxSize()) {
+                    AppNavigation(
+                        authVm = authViewModel,
+                        modo = modo,
+                        alElegirModo = { nuevo ->
+                            lifecycleScope.launch {
+                                dao.guardar(PreferenciaTemaEntity(modo = nuevo.name))
+                            }
+                        }
+                    )
+                }
             }
         }
     }

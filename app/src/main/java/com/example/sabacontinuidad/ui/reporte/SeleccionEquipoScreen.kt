@@ -1,5 +1,6 @@
 package com.example.sabacontinuidad.ui.reporte
 
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -28,12 +29,12 @@ import com.example.sabacontinuidad.data.EquipoParking
 import com.example.sabacontinuidad.data.EquipoRepository
 
 
-private val Verde = Color(0xFF0D5B47)
-private val VerdeSuave = Color(0xFFE1F1EB)
-private val Texto = Color(0xFF14231E)
-private val Secundario = Color(0xFF7D8884)
-private val Borde = Color(0xFFDCE4DF)
-private val Fondo = Color.White
+private val Verde: Color @Composable get() = MaterialTheme.colorScheme.primary
+private val VerdeSuave: Color @Composable get() = MaterialTheme.colorScheme.primaryContainer
+private val Texto: Color @Composable get() = MaterialTheme.colorScheme.onSurface
+private val Secundario: Color @Composable get() = MaterialTheme.colorScheme.onSurfaceVariant
+private val Borde: Color @Composable get() = MaterialTheme.colorScheme.outlineVariant
+private val Fondo: Color @Composable get() = MaterialTheme.colorScheme.surface
 
 @Composable
 fun SeleccionEquipoScreen(
@@ -175,6 +176,7 @@ fun SeleccionEquipoScreen(
                 Simbolo(TipoSimbolo.BUSCAR, Modifier.size(18.dp), Texto)
                 Spacer(Modifier.width(10.dp))
                 BasicTextField(
+                    cursorBrush = androidx.compose.ui.graphics.SolidColor(MaterialTheme.colorScheme.primary),
                     value = busqueda, onValueChange = { busqueda = it }, singleLine = true,
                     textStyle = androidx.compose.ui.text.TextStyle(color = Texto, fontSize = 13.sp),
                     modifier = Modifier.weight(1f),
@@ -203,7 +205,7 @@ fun SeleccionEquipoScreen(
             errorEquipos?.let { mensaje ->
                 Text(
                     text = mensaje,
-                    color = Color.Red,
+                    color = MaterialTheme.colorScheme.error,
                     fontSize = 12.sp
                 )
             }
@@ -272,7 +274,7 @@ fun SeleccionEquipoScreen(
             ) {
                 Text(
                     text = "Continuar",
-                    color = Color.White,
+                    color = MaterialTheme.colorScheme.onPrimary,
                     fontSize = 14.sp,
                     fontWeight = FontWeight.SemiBold
                 )
@@ -281,7 +283,7 @@ fun SeleccionEquipoScreen(
 
                 Text(
                     text = "›",
-                    color = Color.White,
+                    color = MaterialTheme.colorScheme.onPrimary,
                     fontSize = 22.sp,
                     lineHeight = 20.sp
                 )
@@ -398,4 +400,3 @@ private fun Simbolo(tipo: TipoSimbolo, modifier: Modifier, color: Color) {
         }
     }
 }
-

@@ -28,11 +28,11 @@ import java.util.Locale
 import com.example.sabacontinuidad.data.ResultadoGuardado
 
 
-private val VerdeS06 = Color(0xFF0E5A47)
-private val TextoS06 = Color(0xFF14231E)
-private val GrisS06 = Color(0xFF5E6B65)
-private val BordeS06 = Color(0xFFD9E1DD)
-private val RojoS06 = Color(0xFFB32323)
+private val VerdeS06: Color @Composable get() = MaterialTheme.colorScheme.primary
+private val TextoS06: Color @Composable get() = MaterialTheme.colorScheme.onSurface
+private val GrisS06: Color @Composable get() = MaterialTheme.colorScheme.onSurfaceVariant
+private val BordeS06: Color @Composable get() = MaterialTheme.colorScheme.outlineVariant
+private val RojoS06: Color @Composable get() = MaterialTheme.colorScheme.error
 
 
 @Composable
@@ -62,7 +62,7 @@ fun RevisionReporteScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color.White)
+            .background(MaterialTheme.colorScheme.surface)
             .windowInsetsPadding(WindowInsets.safeDrawing)
             .padding(horizontal = 16.dp)
     ) {
@@ -197,12 +197,12 @@ private fun CirculoPaso(completo: Boolean, numero: Int) {
     Box(
         modifier = Modifier.size(40.dp)
             .border(if (completo) 2.dp else 3.dp, VerdeS06, CircleShape)
-            .background(if (completo) VerdeS06 else Color.White, CircleShape),
+            .background(if (completo) VerdeS06 else MaterialTheme.colorScheme.surface, CircleShape),
         contentAlignment = Alignment.Center
     ) {
         Text(
             if (completo) "✓" else numero.toString(),
-            color = if (completo) Color.White else VerdeS06,
+            color = if (completo) MaterialTheme.colorScheme.onPrimary else VerdeS06,
             fontSize = 18.sp,
             fontWeight = FontWeight.Bold
         )

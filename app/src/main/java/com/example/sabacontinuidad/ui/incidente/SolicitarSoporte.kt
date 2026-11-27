@@ -30,9 +30,9 @@ fun SupportRequestScreen(
     onCall: (SupportContact) -> Unit = {},
     onRegisterManagement: () -> Unit = {}
 ) {
-    Scaffold(modifier = modifier, containerColor = Color.White,
+    Scaffold(modifier = modifier, containerColor = MaterialTheme.colorScheme.surface,
         bottomBar = {
-            Column(Modifier.background(Color.White).padding(horizontal = 16.dp, vertical = 12.dp)) {
+            Column(Modifier.background(MaterialTheme.colorScheme.surface).padding(horizontal = 16.dp, vertical = 12.dp)) {
                 IncAction("Registrar gestión", Icons.Outlined.Description, onRegisterManagement, filled = true)
             }
         }

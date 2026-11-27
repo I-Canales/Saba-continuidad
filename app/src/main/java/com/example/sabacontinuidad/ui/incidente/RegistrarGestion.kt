@@ -44,9 +44,9 @@ fun RegisterManagementScreen(
     var nextAction by remember { mutableStateOf("Verificar recuperación tras la visita") }
     var owner by remember { mutableStateOf("Carlos Muñoz") }
 
-    Scaffold(modifier = modifier, containerColor = Color.White,
+    Scaffold(modifier = modifier, containerColor = MaterialTheme.colorScheme.surface,
         bottomBar = {
-            Column(Modifier.fillMaxWidth().background(Color.White).padding(horizontal = 16.dp, vertical = 12.dp),
+            Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface).padding(horizontal = 16.dp, vertical = 12.dp),
                 horizontalAlignment = Alignment.CenterHorizontally) {
                 IncAction("Guardar gestión", Icons.Outlined.Save,
                     onClick = { onSave(ManagementForm(contact, channel, result, ticket, summary, nextAction, owner)) },
