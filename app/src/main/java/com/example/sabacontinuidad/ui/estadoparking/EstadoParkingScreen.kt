@@ -32,6 +32,8 @@ import java.time.format.DateTimeFormatter
 import java.time.format.DateTimeParseException
 import java.util.Locale
 
+private val zonaParking = ZoneId.of("America/Santiago")
+
 private val formatoFechaParking = DateTimeFormatter.ofPattern(
     "d MMM yyyy · HH:mm",
     Locale.forLanguageTag("es-CL")
@@ -109,7 +111,10 @@ fun EstadoParkingScreen(
                         Box(
                             modifier = Modifier
                                 .size(34.dp)
-                                .background(colores.primary, RoundedCornerShape(7.dp)),
+                                .background(
+                                    colores.primary,
+                                    RoundedCornerShape(7.dp)
+                                ),
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
@@ -355,12 +360,14 @@ private fun TarjetaTicketParking(
     }
 }
 
-private fun formatearFechaParking(valor: String): String {
+internal fun formatearFechaParking(valor: String): String {
     val fecha = try {
         OffsetDateTime.parse(valor)
-            .atZoneSameInstant(ZoneId.systemDefault())
+            .atZoneSameInstant(zonaParking)
             .toLocalDateTime()
     } catch (_: DateTimeParseException) {
+        // Las versiones anteriores guardaban los pendientes con la hora
+        // local del dispositivo, sin incluir información de zona horaria.
         try {
             LocalDateTime.parse(valor)
         } catch (_: DateTimeParseException) {

@@ -1,4 +1,3 @@
-
 package com.example.sabacontinuidad.data
 
 import android.content.Context
@@ -14,9 +13,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import java.time.LocalDateTime
+import java.time.Instant
 import java.util.UUID
-
 
 data class ResultadoGuardado(
     val ticket: String,
@@ -44,7 +42,6 @@ class IncidenteRepository(context: Context) {
         return true
     }
 
-
     suspend fun guardar(
         borrador: IncidenteBorrador
     ): ResultadoGuardado {
@@ -52,6 +49,9 @@ class IncidenteRepository(context: Context) {
         require(borrador.parkingId.isNotBlank()) {
             "Selecciona un estacionamiento antes de registrar."
         }
+
+        val autor = supabase.auth.currentUserOrNull()?.id
+            ?: error("Vuelve a iniciar sesión para registrar el ticket.")
 
         // Este será el ID real del reporte en Supabase.
         val ticket = UUID.randomUUID().toString()
@@ -64,10 +64,11 @@ class IncidenteRepository(context: Context) {
                     area = borrador.area,
                     problema = borrador.problema,
                     descripcion = borrador.descripcion.trim(),
-                    fecha = LocalDateTime.now().toString(),
+                    fecha = Instant.now().toString(),
                     pendiente = true,
                     codigoEquipo = borrador.codigoEquipo.trim(),
-                    parkingId = borrador.parkingId
+                    parkingId = borrador.parkingId,
+                    reportadoPor = autor
                 )
             )
 
@@ -80,7 +81,8 @@ class IncidenteRepository(context: Context) {
         // El incidente se envía usando exactamente este UUID.
         enviarARemoto(
             incidente = borrador,
-            ticket = ticket
+            ticket = ticket,
+            usuarioId = autor
         )
 
         // La sincronización no debe invalidar un envío exitoso.
@@ -94,15 +96,14 @@ class IncidenteRepository(context: Context) {
         )
     }
 
-
     suspend fun limpiarCache() {
         dao.borrarEnviados()
     }
 
-
     private suspend fun reenviarPendientes() {
-        dao.pendientes().forEach { pendiente ->
+        val autor = supabase.auth.currentUserOrNull()?.id ?: return
 
+        dao.pendientes().filter { it.reportadoPor == autor }.forEach { pendiente ->
             runCatching {
                 val ticket = runCatching {
                     UUID.fromString(pendiente.id).toString()
@@ -127,7 +128,8 @@ class IncidenteRepository(context: Context) {
                         descripcion = pendiente.descripcion,
                         parkingId = pendiente.parkingId
                     ),
-                    ticket = ticket
+                    ticket = ticket,
+                    usuarioId = autor
                 )
             }.onSuccess {
                 dao.borrar(pendiente.id)
@@ -135,9 +137,7 @@ class IncidenteRepository(context: Context) {
         }
     }
 
-
     private suspend fun descargarYGuardar() {
-
         val remotos = descargar()
 
         dao.reemplazarEnviados(
@@ -146,9 +146,6 @@ class IncidenteRepository(context: Context) {
     }
 
     private suspend fun descargar(): List<Incidente> {
-
-        // Las políticas RLS limitan los incidentes
-        // visibles a los parkings autorizados.
         val filas = supabase
             .from("incidentes")
             .select()
@@ -163,37 +160,39 @@ class IncidenteRepository(context: Context) {
             .associateBy { it.id }
 
         return filas.map { fila ->
-
             val equipo = equipos[fila.equipoId]
 
             Incidente(
                 id = fila.id,
-
                 equipo = equipo?.let {
                     "${it.codigo} · ${it.nombre}"
                 } ?: fila.equipoId,
-
                 area = fila.area,
                 problema = fila.problema,
                 descripcion = fila.descripcion,
                 fecha = fila.creadoEn,
                 pendiente = false,
-                parkingId = fila.parkingId
+                parkingId = fila.parkingId,
+                reportadoPor = fila.reportadoPor,
+                estado = fila.estado
             )
         }
     }
 
-
-
     private suspend fun enviarARemoto(
         incidente: IncidenteBorrador,
-        ticket: String
+        ticket: String,
+        usuarioId: String
     ) {
-        val usuarioId = supabase.auth.currentUserOrNull()?.id
+        val usuarioActual = supabase.auth.currentUserOrNull()?.id
             ?: error(
                 "Tu sesión no está activa. " +
                         "Vuelve a iniciar sesión con Microsoft."
             )
+
+        check(usuarioActual == usuarioId) {
+            "La cuenta activa ha cambiado."
+        }
 
         // Obtener los equipos registrados en Supabase.
         val equipos = supabase
@@ -214,7 +213,6 @@ class IncidenteRepository(context: Context) {
                     "el estacionamiento seleccionado."
         )
 
-        // Usar el área real del equipo almacenada en Supabase.
         val areaEquipo = equipo.area
 
         require(
@@ -228,7 +226,7 @@ class IncidenteRepository(context: Context) {
             "El equipo seleccionado tiene un área no válida."
         }
 
-        // Insertar el reporte con su ticket real.
+        // Supabase asigna la fecha de envío y el estado inicial.
         supabase.from("incidentes").insert(
             IncidenteNuevo(
                 id = ticket,
@@ -242,9 +240,7 @@ class IncidenteRepository(context: Context) {
         )
     }
 
-
     private fun hayInternet(): Boolean {
-
         val cm = contexto.getSystemService(
             Context.CONNECTIVITY_SERVICE
         ) as ConnectivityManager
@@ -273,6 +269,9 @@ data class IncidenteBorrador(
 private data class IncidenteFila(
     val id: String,
 
+    @SerialName("reportado_por")
+    val reportadoPor: String? = null,
+
     @SerialName("parking_id")
     val parkingId: String,
 
@@ -282,6 +281,7 @@ private data class IncidenteFila(
     val area: String,
     val problema: String,
     val descripcion: String,
+    val estado: String? = null,
 
     @SerialName("creado_en")
     val creadoEn: String
@@ -300,7 +300,6 @@ private data class EquipoFila(
     val activo: Boolean = true
 )
 
-
 @Serializable
 private data class IncidenteNuevo(
     val id: String,
@@ -318,4 +317,3 @@ private data class IncidenteNuevo(
     val problema: String,
     val descripcion: String
 )
-

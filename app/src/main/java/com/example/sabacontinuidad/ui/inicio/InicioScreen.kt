@@ -33,22 +33,25 @@ fun InicioScreen(
     alAbrirConfiguraciones: () -> Unit,
     parkingsDisponibles: List<Parking>,
     parkingSeleccionado: Parking?,
-    alSeleccionarParking: (Parking) -> Unit
+    alSeleccionarParking: (Parking) -> Unit,
+    cargandoIncidentes: Boolean = false
 ) {
     val colores = MaterialTheme.colorScheme
-    var dialogo by rememberSaveable { mutableStateOf<String?>(null) }
-    var mostrarSelectorParking by rememberSaveable { mutableStateOf(false) }
-    var busquedaParking by rememberSaveable { mutableStateOf("") }
+
+    var dialogo by rememberSaveable {
+        mutableStateOf<String?>(null)
+    }
+
+    var mostrarSelectorParking by rememberSaveable {
+        mutableStateOf(false)
+    }
+
+    var busquedaParking by rememberSaveable {
+        mutableStateOf("")
+    }
 
     val parkingsFiltrados = parkingsDisponibles.filter {
         it.nombre.contains(busquedaParking.trim(), ignoreCase = true)
-    }
-
-    val resumenIncidentes = when {
-        errorCarga != null -> "No se pudieron cargar los incidentes."
-        incidentes.isEmpty() -> "No hay incidentes cargados."
-        incidentes.size == 1 -> "1 incidente cargado."
-        else -> "${incidentes.size} incidentes cargados."
     }
 
     Scaffold(
@@ -62,7 +65,7 @@ fun InicioScreen(
                     when (indice) {
                         0 -> dialogo = null
                         1 -> alVerIncidentes()
-                        2 -> dialogo = "Resumen"
+                        2 -> alVerEstadoParking()
                         3 -> alAbrirConfiguraciones()
                     }
                 }
@@ -82,7 +85,11 @@ fun InicioScreen(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("Inicio", fontSize = 27.sp, fontWeight = FontWeight.Bold)
+                Text(
+                    text = "Inicio",
+                    fontSize = 27.sp,
+                    fontWeight = FontWeight.Bold
+                )
 
                 TextButton(onClick = { dialogo = "Notificaciones" }) {
                     Text("🔔", fontSize = 24.sp)
@@ -95,6 +102,7 @@ fun InicioScreen(
                     fontSize = 26.sp,
                     fontWeight = FontWeight.Bold
                 )
+
                 Text(
                     text = "Buen turno. Aquí tienes la información de tu parking.",
                     fontSize = 15.sp,
@@ -106,7 +114,10 @@ fun InicioScreen(
             TarjetaInicio(onClick = { mostrarSelectorParking = true }) {
                 Row(
                     modifier = Modifier.padding(
-                        start = 11.dp, end = 14.dp, top = 9.dp, bottom = 9.dp
+                        start = 11.dp,
+                        end = 14.dp,
+                        top = 9.dp,
+                        bottom = 9.dp
                     ),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -114,7 +125,10 @@ fun InicioScreen(
                     Box(
                         modifier = Modifier
                             .size(34.dp)
-                            .background(colores.primary, RoundedCornerShape(7.dp)),
+                            .background(
+                                color = colores.primary,
+                                shape = RoundedCornerShape(7.dp)
+                            ),
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
@@ -124,15 +138,26 @@ fun InicioScreen(
                             fontWeight = FontWeight.Bold
                         )
                     }
+
                     Text(
-                        text = parkingSeleccionado?.nombre ?: "Seleccionar estacionamiento",
+                        text = parkingSeleccionado?.nombre
+                            ?: "Seleccionar estacionamiento",
                         modifier = Modifier.weight(1f),
                         fontSize = 17.sp,
                         fontWeight = FontWeight.Medium
                     )
+
                     Text("⌄", fontSize = 20.sp)
                 }
             }
+
+            TarjetaSeguimientoTicket(
+                parkingNombre = parkingSeleccionado?.nombre,
+                incidentes = incidentes,
+                cargando = cargandoIncidentes,
+                errorCarga = errorCarga,
+                sinConexion = aviso?.startsWith("Sin conexión") == true
+            )
 
             AccionInicio(
                 titulo = "Reportar un problema",
@@ -144,42 +169,10 @@ fun InicioScreen(
             )
 
             AccionInicio(
-                titulo = "Ver estado del parking",
-                icono = "📊",
-                onClick = alVerEstadoParking
-            )
-
-            AccionInicio(
                 titulo = "Registrar mantenimiento",
                 icono = "🔧",
                 onClick = { dialogo = "Mantenimiento" }
             )
-
-            TarjetaInicio(onClick = { dialogo = "Resumen" }) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 15.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    Text("📋", fontSize = 22.sp)
-
-                    Column(Modifier.weight(1f)) {
-                        Text(
-                            text = "Resumen de incidentes",
-                            fontSize = 15.sp,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                        Text(text = resumenIncidentes, fontSize = 12.sp)
-                    }
-
-                    Text(
-                        text = "Ver resumen",
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = colores.primary
-                    )
-                }
-            }
 
             AccionInicio(
                 titulo = "Escanear QR",
@@ -201,12 +194,23 @@ fun InicioScreen(
             )
 
             errorCarga?.let { mensaje ->
-                Text(text = mensaje, fontSize = 13.sp, color = colores.error)
+                Text(
+                    text = mensaje,
+                    fontSize = 13.sp,
+                    color = colores.error
+                )
             }
 
             aviso?.let { mensaje ->
-                Text(text = mensaje, fontSize = 13.sp, color = colores.onSurfaceVariant)
-                TextButton(onClick = alCerrarAviso) { Text("Entendido") }
+                Text(
+                    text = mensaje,
+                    fontSize = 13.sp,
+                    color = colores.onSurfaceVariant
+                )
+
+                TextButton(onClick = alCerrarAviso) {
+                    Text("Entendido")
+                }
             }
         }
 
@@ -215,7 +219,9 @@ fun InicioScreen(
                 onDismissRequest = { mostrarSelectorParking = false },
                 title = { Text("Seleccionar estacionamiento") },
                 text = {
-                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
                         OutlinedTextField(
                             value = busquedaParking,
                             onValueChange = { busquedaParking = it },
@@ -225,7 +231,9 @@ fun InicioScreen(
                             modifier = Modifier.fillMaxWidth()
                         )
 
-                        Text("${parkingsFiltrados.size} estacionamientos encontrados")
+                        Text(
+                            text = "${parkingsFiltrados.size} estacionamientos encontrados"
+                        )
 
                         Column(
                             modifier = Modifier
@@ -246,7 +254,10 @@ fun InicioScreen(
                                         },
                                         modifier = Modifier.fillMaxWidth()
                                     ) {
-                                        Text(parking.nombre, modifier = Modifier.fillMaxWidth())
+                                        Text(
+                                            text = parking.nombre,
+                                            modifier = Modifier.fillMaxWidth()
+                                        )
                                     }
                                 }
                             }
@@ -254,7 +265,9 @@ fun InicioScreen(
                     }
                 },
                 confirmButton = {
-                    TextButton(onClick = { mostrarSelectorParking = false }) {
+                    TextButton(
+                        onClick = { mostrarSelectorParking = false }
+                    ) {
                         Text("Cerrar")
                     }
                 }
@@ -267,24 +280,23 @@ fun InicioScreen(
             "Seleccionar parking" ->
                 "Parking actual: ${parkingSeleccionado?.nombre ?: "Sin estacionamiento seleccionado"}."
 
-            "Notificaciones" -> "Aún no hay notificaciones disponibles."
+            "Notificaciones" ->
+                "Aún no hay notificaciones disponibles."
 
-            "Resumen" -> when {
-                errorCarga != null -> errorCarga
-                incidentes.isEmpty() -> "No hay incidentes cargados."
-                else -> incidentes.joinToString("\n\n") { incidente ->
-                    "${incidente.equipo}\n${incidente.problema}\n${incidente.descripcion}"
-                }
-            }
+            "Mantenimiento" ->
+                "El registro de mantenimiento aún no está disponible."
 
-            "Mantenimiento" -> "El registro de mantenimiento aún no está disponible."
-            "Urgencia" -> "Los contactos de soporte y emergencia aún no están configurados."
+            "Urgencia" ->
+                "Los contactos de soporte y emergencia aún no están configurados."
+
             else -> ""
         }
 
         AlertDialog(
             onDismissRequest = { dialogo = null },
-            title = { Text(titulo, fontWeight = FontWeight.Bold) },
+            title = {
+                Text(titulo, fontWeight = FontWeight.Bold)
+            },
             text = {
                 Column(
                     modifier = Modifier
@@ -295,19 +307,109 @@ fun InicioScreen(
                 }
             },
             confirmButton = {
-                TextButton(onClick = { dialogo = null }) { Text("Cerrar") }
-            },
-            dismissButton = {
-                if (titulo == "Resumen" && incidentes.isEmpty() && errorCarga == null) {
-                    TextButton(onClick = {
-                        dialogo = null
-                        alReportar()
-                    }) {
-                        Text("Registrar incidente")
-                    }
+                TextButton(onClick = { dialogo = null }) {
+                    Text("Cerrar")
                 }
             }
         )
+    }
+}
+
+@Composable
+private fun TarjetaSeguimientoTicket(
+    parkingNombre: String?,
+    incidentes: List<Incidente>,
+    cargando: Boolean,
+    errorCarga: String?,
+    sinConexion: Boolean
+) {
+    val colores = MaterialTheme.colorScheme
+
+    // Room entrega los tickets sincronizados desde el más reciente.
+    val ticket = incidentes.firstOrNull {
+        !it.pendiente && it.estado == "en_proceso"
+    } ?: incidentes.firstOrNull {
+        !it.pendiente && it.estado == "abierto"
+    }
+
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(12.dp),
+        color = colores.surfaceContainer,
+        contentColor = colores.onSurface,
+        border = BorderStroke(1.dp, colores.outlineVariant)
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Text(
+                text = "Seguimiento del ticket",
+                fontSize = 17.sp,
+                fontWeight = FontWeight.Bold
+            )
+
+            if (parkingNombre != null && ticket != null) {
+                val etiquetaEstado = if (ticket.estado == "en_proceso") {
+                    "En revisión"
+                } else {
+                    "Abierto · Pendiente de revisión"
+                }
+
+                Text(
+                    text = etiquetaEstado,
+                    fontWeight = FontWeight.SemiBold,
+                    color = colores.primary
+                )
+
+                Text(
+                    text = ticket.equipo,
+                    fontWeight = FontWeight.Medium
+                )
+
+                Text(
+                    text = ticket.problema,
+                    color = colores.onSurfaceVariant
+                )
+
+                Text(
+                    text = "Ticket: ${ticket.id}",
+                    fontSize = 12.sp,
+                    color = colores.onSurfaceVariant
+                )
+            } else {
+                val mensaje = when {
+                    parkingNombre == null ->
+                        "Selecciona un estacionamiento para ver sus tickets."
+
+                    cargando ->
+                        "Cargando el seguimiento del parking…"
+
+                    errorCarga != null ->
+                        "No se pudo actualizar el seguimiento de este parking."
+
+                    incidentes.any { it.pendiente } ->
+                        "Hay reportes pendientes de sincronización."
+
+                    sinConexion ->
+                        "Sin conexión. No hay un ticket en seguimiento guardado para este parking."
+
+                    incidentes.any { it.estado == null } ->
+                        "Sincroniza la app para consultar el estado de los tickets."
+
+                    incidentes.isEmpty() ->
+                        "Todavía no hay tickets registrados en $parkingNombre."
+
+                    else ->
+                        "No hay tickets abiertos o en revisión en $parkingNombre."
+                }
+
+                Text(
+                    text = mensaje,
+                    color = colores.onSurfaceVariant
+                )
+            }
+        }
     }
 }
 
@@ -328,6 +430,7 @@ private fun TarjetaInicio(
     content: @Composable () -> Unit
 ) {
     val colores = MaterialTheme.colorScheme
+
     Surface(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
@@ -365,15 +468,28 @@ private fun AccionInicio(
                 .heightIn(min = 50.dp)
                 .padding(horizontal = 18.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = if (centrado) Arrangement.Center else Arrangement.Start
+            horizontalArrangement = if (centrado) {
+                Arrangement.Center
+            } else {
+                Arrangement.Start
+            }
         ) {
             Text(icono, fontSize = 20.sp)
             Spacer(Modifier.width(12.dp))
-            Text(titulo, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+
+            Text(
+                text = titulo,
+                fontSize = 17.sp,
+                fontWeight = FontWeight.SemiBold
+            )
 
             if (!centrado) {
                 Spacer(Modifier.weight(1f))
-                Text("›", fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                Text(
+                    text = "›",
+                    fontSize = 24.sp,
+                    fontWeight = FontWeight.Bold
+                )
             }
         }
     }

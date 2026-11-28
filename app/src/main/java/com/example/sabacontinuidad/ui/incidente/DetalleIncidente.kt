@@ -1,5 +1,6 @@
 package com.example.sabacontinuidad.ui.incidentes
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -14,6 +15,10 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -25,14 +30,9 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.sabacontinuidad.ui.componentes.BarraNavegacion
 import com.example.sabacontinuidad.data.Incidente
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
-import androidx.compose.foundation.BorderStroke
-
+import com.example.sabacontinuidad.ui.componentes.BarraNavegacion
+import com.example.sabacontinuidad.ui.estadoparking.formatearFechaParking
 
 internal object IncColor {
     val Green: Color @Composable get() = MaterialTheme.colorScheme.primary
@@ -126,12 +126,18 @@ internal fun IncHeader(
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = onBack) {
-                Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "Volver", tint = IncColor.Ink)
+                Icon(
+                    Icons.AutoMirrored.Outlined.ArrowBack,
+                    contentDescription = "Volver",
+                    tint = IncColor.Ink
+                )
             }
+
             Column(Modifier.weight(1f)) {
                 Text(title, fontSize = 20.sp, fontWeight = FontWeight.Bold, color = IncColor.Ink)
                 Text(subtitle, fontSize = 12.sp, color = IncColor.Muted)
             }
+
             IconButton(onClick = onMenu) {
                 Icon(Icons.Outlined.MoreVert, contentDescription = "Más opciones", tint = IncColor.Ink)
             }
@@ -170,11 +176,13 @@ internal fun IncAction(
         filled -> IncColor.Green
         else -> MaterialTheme.colorScheme.surface
     }
+
     val fg = when {
         danger -> IncColor.Red
         filled -> MaterialTheme.colorScheme.onPrimary
         else -> IncColor.Green
     }
+
     val outline = if (danger) MaterialTheme.colorScheme.error else IncColor.Green
 
     Row(
@@ -233,14 +241,22 @@ fun IncidentDetailScreen(
         bottomBar = { IncBottomBar(onSelect = onNavSelect) }
     ) { padding ->
         Column(Modifier.padding(padding).fillMaxSize().verticalScroll(rememberScrollState())) {
-            IncHeader("Incidente ${incident.code}", "${incident.center} · ${incident.equipmentName}", onBack, onMenu)
+            IncHeader(
+                "Incidente ${incident.code}",
+                "${incident.center} · ${incident.equipmentName}",
+                onBack,
+                onMenu
+            )
 
             Column(
                 Modifier.fillMaxWidth().padding(horizontal = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Outlined.CalendarToday, null, tint = IncColor.Ink, modifier = Modifier.size(16.dp))
+                    Icon(
+                        Icons.Outlined.CalendarToday, null,
+                        tint = IncColor.Ink, modifier = Modifier.size(16.dp)
+                    )
                     Spacer(Modifier.width(8.dp))
                     Text(incident.date, color = IncColor.Ink, fontSize = 13.sp)
                 }
@@ -256,26 +272,43 @@ fun IncidentDetailScreen(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Outlined.Person, null, tint = IncColor.Ink)
                         Spacer(Modifier.width(10.dp))
+
                         Column {
                             Text("Responsable del seguimiento", fontSize = 11.sp, color = IncColor.Muted)
-                            Text(incident.owner, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = IncColor.Ink)
+                            Text(
+                                incident.owner, fontSize = 14.sp,
+                                fontWeight = FontWeight.Bold, color = IncColor.Ink
+                            )
                         }
                     }
                 }
 
-                IncCard(fill = IncColor.GreenSoft, outline = IncColor.GreenBorder, onClick = onConfirmVisit) {
+                IncCard(
+                    fill = IncColor.GreenSoft,
+                    outline = IncColor.GreenBorder,
+                    onClick = onConfirmVisit
+                ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Outlined.CalendarMonth, null, tint = IncColor.Green)
                         Spacer(Modifier.width(10.dp))
+
                         Column(Modifier.weight(1f)) {
-                            Text("Confirmar visita del proveedor", fontSize = 14.sp, fontWeight = FontWeight.Bold, color = IncColor.Green)
-                            Text("Próximo seguimiento: ${incident.nextFollowUp}", fontSize = 11.sp, color = IncColor.Muted)
+                            Text(
+                                "Confirmar visita del proveedor", fontSize = 14.sp,
+                                fontWeight = FontWeight.Bold, color = IncColor.Green
+                            )
+                            Text(
+                                "Próximo seguimiento: ${incident.nextFollowUp}",
+                                fontSize = 11.sp, color = IncColor.Muted
+                            )
                         }
+
                         Icon(Icons.Outlined.ChevronRight, null, tint = IncColor.Green)
                     }
                 }
 
                 Text("Línea de tiempo", color = IncColor.Ink, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+
                 IncCard {
                     incident.timeline.forEachIndexed { index, entry ->
                         TimelineRowInc(entry, index == incident.timeline.lastIndex)
@@ -295,6 +328,7 @@ fun IncidentDetailScreen(
 @Composable
 private fun TimelineRowInc(entry: TimelineEntry, last: Boolean) {
     val colorLinea = IncColor.Green
+
     val icon = when (entry.type) {
         TimelineType.Report -> Icons.Outlined.Description
         TimelineType.Call -> Icons.Outlined.Phone
@@ -315,32 +349,40 @@ private fun TimelineRowInc(entry: TimelineEntry, last: Boolean) {
             }
         ) {
             Box(
-                Modifier.size(20.dp).clip(CircleShape).background(IncColor.Green).align(Alignment.TopCenter),
+                Modifier.size(20.dp).clip(CircleShape)
+                    .background(IncColor.Green).align(Alignment.TopCenter),
                 contentAlignment = Alignment.Center
             ) {
-                Icon(Icons.Filled.Check, null, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(13.dp))
+                Icon(
+                    Icons.Filled.Check, null,
+                    tint = MaterialTheme.colorScheme.onPrimary,
+                    modifier = Modifier.size(13.dp)
+                )
             }
         }
 
         Spacer(Modifier.width(10.dp))
+
         Column(Modifier.weight(1f).padding(bottom = if (last) 0.dp else 14.dp)) {
-            Text("${entry.time} · ${entry.author}", fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = IncColor.Ink)
+            Text(
+                "${entry.time} · ${entry.author}",
+                fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = IncColor.Ink
+            )
             Text(entry.description, fontSize = 11.sp, color = IncColor.Muted)
         }
+
         Icon(icon, null, tint = IncColor.Ink, modifier = Modifier.size(16.dp))
     }
-
 }
 
 @Composable
 fun IncidentesScreen(
     incidentes: List<Incidente>,
-    parkingNombre: String,
+    nombreDelParking: (String) -> String,
     cargando: Boolean,
     errorCarga: String?,
     aviso: String?,
     onRegistrarIncidente: () -> Unit,
-    onVolver: () -> Unit,
     onReintentar: () -> Unit,
     onRequestSupport: () -> Unit,
     onRegisterAction: () -> Unit,
@@ -355,25 +397,19 @@ fun IncidentesScreen(
         it.id == incidenteSeleccionadoId
     }
 
-    // Si hay un incidente seleccionado, abrimos su detalle.
     if (seleccionado != null) {
+        val equipoCodigo = seleccionado.equipo.substringBefore(" ·").trim()
 
-        val equipoCodigo =
-            seleccionado.equipo.substringBefore(" ·").trim()
+        val equipoNombre = seleccionado.equipo.substringAfter(
+            " ·",
+            seleccionado.equipo
+        )
 
-        val equipoNombre =
-            seleccionado.equipo.substringAfter(
-                " ·",
-                seleccionado.equipo
-            )
-
-        val fechaLegible = seleccionado.fecha
-            .replace("T", " ")
-            .take(16)
+        val fechaLegible = formatearFechaParking(seleccionado.fecha)
 
         val detalle = IncidentUi(
             code = seleccionado.id,
-            center = parkingNombre,
+            center = nombreDelParking(seleccionado.parkingId),
             equipmentName = equipoNombre,
             equipmentCode = equipoCodigo,
             date = fechaLegible,
@@ -392,9 +428,7 @@ fun IncidentesScreen(
 
         IncidentDetailScreen(
             incident = detalle,
-            onBack = {
-                incidenteSeleccionadoId = null
-            },
+            onBack = { incidenteSeleccionadoId = null },
             onRequestSupport = onRequestSupport,
             onRegisterAction = onRegisterAction,
             onScanQr = onScanQr,
@@ -413,7 +447,6 @@ fun IncidentesScreen(
             )
         }
     ) { padding ->
-
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -422,21 +455,19 @@ fun IncidentesScreen(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-
             Text(
-                text = "Incidentes",
+                text = "Mis incidentes",
                 fontSize = 25.sp,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface
             )
 
             Text(
-                text = parkingNombre,
+                text = "Tickets que has registrado en todos los parkings",
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
 
             when {
-
                 cargando && incidentes.isEmpty() -> {
                     CircularProgressIndicator()
                     Text("Cargando incidentes...")
@@ -453,9 +484,7 @@ fun IncidentesScreen(
                     }
                 }
 
-                aviso?.startsWith("Sin conexión") == true &&
-                        incidentes.isEmpty() -> {
-
+                aviso?.startsWith("Sin conexión") == true && incidentes.isEmpty() -> {
                     Text(
                         "Sin conexión. No hay incidentes " +
                                 "guardados localmente para mostrar."
@@ -467,20 +496,17 @@ fun IncidentesScreen(
                 }
 
                 incidentes.isEmpty() -> {
-
                     Spacer(Modifier.height(45.dp))
 
                     Text(
-                        text = "No hay ningún incidente " +
-                                "registrado todavía",
+                        text = "No hay ningún incidente registrado todavía",
                         fontSize = 19.sp,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface
                     )
 
                     Text(
-                        text = "Cuando registres tu primer " +
-                                "incidente, aparecerá aquí.",
+                        text = "Cuando registres tu primer incidente, aparecerá aquí.",
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
 
@@ -501,14 +527,10 @@ fun IncidentesScreen(
                     }
 
                     incidentes.forEach { incidente ->
-
-                        val colorTexto =
-                            MaterialTheme.colorScheme.onSurface
+                        val colorTexto = MaterialTheme.colorScheme.onSurface
 
                         Surface(
-                            onClick = {
-                                incidenteSeleccionadoId = incidente.id
-                            },
+                            onClick = { incidenteSeleccionadoId = incidente.id },
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(12.dp),
                             color = MaterialTheme.colorScheme.surface,
@@ -519,10 +541,8 @@ fun IncidentesScreen(
                         ) {
                             Column(
                                 modifier = Modifier.padding(16.dp),
-                                verticalArrangement =
-                                    Arrangement.spacedBy(7.dp)
+                                verticalArrangement = Arrangement.spacedBy(7.dp)
                             ) {
-
                                 Text(
                                     text = incidente.equipo,
                                     fontWeight = FontWeight.Bold,
@@ -537,24 +557,19 @@ fun IncidentesScreen(
                                 Text(
                                     text = "Ticket: ${incidente.id}",
                                     fontSize = 12.sp,
-                                    color =
-                                        MaterialTheme.colorScheme.onSurfaceVariant
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
 
                                 Text(
-                                    text = incidente.fecha
-                                        .replace("T", " ")
-                                        .take(16),
+                                    text = formatearFechaParking(incidente.fecha),
                                     fontSize = 12.sp,
-                                    color =
-                                        MaterialTheme.colorScheme.onSurfaceVariant
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
 
                                 if (incidente.pendiente) {
                                     Text(
                                         text = "Pendiente de sincronización",
-                                        color =
-                                            MaterialTheme.colorScheme.error
+                                        color = MaterialTheme.colorScheme.error
                                     )
                                 }
 

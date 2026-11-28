@@ -77,9 +77,16 @@ fun AppNavigation(
     val errorIncidentes by incidenteVm.errorCarga.collectAsState()
     val avisoIncidentes by incidenteVm.aviso.collectAsState()
     val modoActual by rememberUpdatedState(modo)
-    val usuario = autenticacion.usuario
 
-    LaunchedEffect(usuario) {
+    val usuario = autenticacion.usuario
+    val usuarioId = autenticacion.usuarioId
+
+    val ticketsDelParking = incidentes.filter {
+        it.parkingId == parkingSeleccionado?.id &&
+                (!it.pendiente || (usuarioId != null && it.reportadoPor == usuarioId))
+    }
+
+    LaunchedEffect(usuario, usuarioId) {
         incidenteVm.limpiar()
 
         if (usuario != null) {
@@ -109,7 +116,6 @@ fun AppNavigation(
 
     key(usuario) {
         val nav = rememberNavController()
-        var mostrarResumen by rememberSaveable { mutableStateOf(false) }
         var ticketEnviado by rememberSaveable { mutableStateOf("") }
         var reportePendiente by rememberSaveable { mutableStateOf(false) }
 
@@ -132,22 +138,9 @@ fun AppNavigation(
             when (indice) {
                 0 -> abrirPestana(Rutas.INICIO)
                 1 -> abrirPestana(Rutas.DETALLE_INCIDENTE)
-                2 -> mostrarResumen = true
+                2 -> abrirPestana(Rutas.ESTADO_PARKING)
                 3 -> abrirPestana(Rutas.PERFIL)
             }
-        }
-
-        if (mostrarResumen) {
-            AlertDialog(
-                onDismissRequest = { mostrarResumen = false },
-                title = { Text("Resumen") },
-                text = { Text("No hay incidentes cargados.") },
-                confirmButton = {
-                    TextButton(onClick = { mostrarResumen = false }) {
-                        Text("Cerrar")
-                    }
-                }
-            )
         }
 
         NavHost(
@@ -178,7 +171,7 @@ fun AppNavigation(
                 composable(Rutas.INICIO) {
                     InicioScreen(
                         usuario = autenticacion.nombreCuenta ?: "Usuario Microsoft",
-                        incidentes = incidentes,
+                        incidentes = ticketsDelParking,
                         errorCarga = errorIncidentes,
                         aviso = avisoIncidentes,
                         alCerrarAviso = { incidenteVm.cerrarAviso() },
@@ -191,17 +184,14 @@ fun AppNavigation(
                         parkingSeleccionado = parkingSeleccionado,
                         alSeleccionarParking = { parking ->
                             parkingVm.seleccionarParking(parking)
-                        }
+                        },
+                        cargandoIncidentes = cargandoIncidentes
                     )
                 }
 
                 composable(Rutas.ESTADO_PARKING) {
                     LaunchedEffect(Unit) {
                         incidenteVm.cargarIncidentes()
-                    }
-
-                    val ticketsDelParking = incidentes.filter {
-                        it.parkingId == parkingSeleccionado?.id
                     }
 
                     EstadoParkingScreen(
@@ -308,19 +298,17 @@ fun AppNavigation(
                         incidenteVm.cargarIncidentes()
                     }
 
-                    val incidentesDelParking = incidentes.filter {
-                        it.parkingId == parkingSeleccionado?.id
-                    }
-
                     IncidentesScreen(
-                        incidentes = incidentesDelParking,
-                        parkingNombre = parkingSeleccionado?.nombre
-                            ?: "Sin estacionamiento seleccionado",
+                        incidentes = incidentes.filter {
+                            usuarioId != null && it.reportadoPor == usuarioId
+                        },
+                        nombreDelParking = { id ->
+                            parkingsDisponibles.firstOrNull { it.id == id }?.nombre ?: id
+                        },
                         cargando = cargandoIncidentes,
                         errorCarga = errorIncidentes,
                         aviso = avisoIncidentes,
                         onRegistrarIncidente = { abrir(Rutas.EQUIPO) },
-                        onVolver = volver,
                         onReintentar = { incidenteVm.cargarIncidentes() },
                         onRequestSupport = { abrir(Rutas.SOLICITAR_SOPORTE) },
                         onRegisterAction = { abrir(Rutas.REGISTRAR_GESTION) },

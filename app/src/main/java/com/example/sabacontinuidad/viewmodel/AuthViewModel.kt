@@ -19,7 +19,8 @@ data class AuthUiState(
     val cargando: Boolean = true,
     val usuario: String? = null,
     val mensaje: String? = null,
-    val nombreCuenta: String? = null
+    val nombreCuenta: String? = null,
+    val usuarioId: String? = null
 )
 
 class AuthViewModel(
@@ -47,6 +48,7 @@ class AuthViewModel(
                             usuario = cuenta?.email
                                 ?: cuenta?.id
                                 ?: "Usuario Microsoft",
+                            usuarioId = cuenta?.id,
                             nombreCuenta = cuenta?.let { obtenerNombreCuenta(it) }
                         )
                     }
@@ -56,7 +58,8 @@ class AuthViewModel(
                             it.copy(
                                 cargando = false,
                                 usuario = null,
-                                nombreCuenta = null
+                                nombreCuenta = null,
+                                usuarioId = null
                             )
                         }
                     }

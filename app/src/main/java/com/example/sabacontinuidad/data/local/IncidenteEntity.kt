@@ -1,4 +1,3 @@
-
 package com.example.sabacontinuidad.data.local
 
 import androidx.room.Entity
@@ -15,7 +14,9 @@ data class IncidenteEntity(
     val fecha: String,
     val pendiente: Boolean = false,
     val codigoEquipo: String = "",
-    val parkingId: String = ""
+    val parkingId: String = "",
+    val reportadoPor: String? = null,
+    val estado: String? = null
 )
 
 fun IncidenteEntity.aModelo() = Incidente(
@@ -26,7 +27,9 @@ fun IncidenteEntity.aModelo() = Incidente(
     descripcion = descripcion,
     fecha = fecha,
     pendiente = pendiente,
-    parkingId = parkingId
+    parkingId = parkingId,
+    reportadoPor = reportadoPor,
+    estado = estado
 )
 
 fun Incidente.aEntidad() = IncidenteEntity(
@@ -38,5 +41,7 @@ fun Incidente.aEntidad() = IncidenteEntity(
     fecha = fecha,
     pendiente = pendiente,
     codigoEquipo = equipo.substringBefore(" ·").trim(),
-    parkingId = parkingId
+    parkingId = parkingId,
+    reportadoPor = reportadoPor,
+    estado = estado
 )
