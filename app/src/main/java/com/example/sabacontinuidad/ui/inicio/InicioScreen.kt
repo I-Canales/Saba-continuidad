@@ -1,5 +1,9 @@
 package com.example.sabacontinuidad.ui.inicio
 
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import android.net.Uri
+import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -12,12 +16,17 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.sabacontinuidad.data.Incidente
 import com.example.sabacontinuidad.data.Parking
 import com.example.sabacontinuidad.ui.componentes.BarraNavegacion
+
+// Datos de contacto de ejemplo.
+private const val TELEFONO_URGENCIA = "999999"
+private const val CORREO_URGENCIA = "saba.urgencias@gmail.com"
 
 @Composable
 fun InicioScreen(
@@ -38,11 +47,11 @@ fun InicioScreen(
 ) {
     val colores = MaterialTheme.colorScheme
 
-    var dialogo by rememberSaveable {
-        mutableStateOf<String?>(null)
+    var mostrarSelectorParking by rememberSaveable {
+        mutableStateOf(false)
     }
 
-    var mostrarSelectorParking by rememberSaveable {
+    var mostrarUrgencia by rememberSaveable {
         mutableStateOf(false)
     }
 
@@ -50,8 +59,8 @@ fun InicioScreen(
         mutableStateOf("")
     }
 
-    val parkingsFiltrados = parkingsDisponibles.filter {
-        it.nombre.contains(busquedaParking.trim(), ignoreCase = true)
+    val parkingsFiltrados = parkingsDisponibles.filter { parking ->
+        parking.nombre.contains(busquedaParking.trim(), ignoreCase = true)
     }
 
     Scaffold(
@@ -63,7 +72,6 @@ fun InicioScreen(
                 seleccionada = 0,
                 alSeleccionar = { indice ->
                     when (indice) {
-                        0 -> dialogo = null
                         1 -> alVerIncidentes()
                         2 -> alVerEstadoParking()
                         3 -> alAbrirConfiguraciones()
@@ -80,23 +88,15 @@ fun InicioScreen(
                 .padding(horizontal = 16.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+            Text(
+                text = "Inicio",
+                fontSize = 27.sp,
+                fontWeight = FontWeight.Bold
+            )
+
+            Column(
+                verticalArrangement = Arrangement.spacedBy(2.dp)
             ) {
-                Text(
-                    text = "Inicio",
-                    fontSize = 27.sp,
-                    fontWeight = FontWeight.Bold
-                )
-
-                TextButton(onClick = { dialogo = "Notificaciones" }) {
-                    Text("🔔", fontSize = 24.sp)
-                }
-            }
-
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
                     text = "Hola, $usuario",
                     fontSize = 26.sp,
@@ -111,7 +111,9 @@ fun InicioScreen(
                 )
             }
 
-            TarjetaInicio(onClick = { mostrarSelectorParking = true }) {
+            TarjetaInicio(
+                onClick = { mostrarSelectorParking = true }
+            ) {
                 Row(
                     modifier = Modifier.padding(
                         start = 11.dp,
@@ -169,12 +171,6 @@ fun InicioScreen(
             )
 
             AccionInicio(
-                titulo = "Registrar mantenimiento",
-                icono = "🔧",
-                onClick = { dialogo = "Mantenimiento" }
-            )
-
-            AccionInicio(
                 titulo = "Escanear QR",
                 icono = "📷",
                 color = colores.primary,
@@ -190,7 +186,7 @@ fun InicioScreen(
                 color = colores.onErrorContainer,
                 borde = colores.error,
                 centrado = true,
-                onClick = { dialogo = "Urgencia" }
+                onClick = { mostrarUrgencia = true }
             )
 
             errorCarga?.let { mensaje ->
@@ -213,106 +209,166 @@ fun InicioScreen(
                 }
             }
         }
+    }
 
-        if (mostrarSelectorParking) {
-            AlertDialog(
-                onDismissRequest = { mostrarSelectorParking = false },
-                title = { Text("Seleccionar estacionamiento") },
-                text = {
+    if (mostrarSelectorParking) {
+        AlertDialog(
+            onDismissRequest = { mostrarSelectorParking = false },
+            title = { Text("Seleccionar estacionamiento") },
+            text = {
+                Column(
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    OutlinedTextField(
+                        value = busquedaParking,
+                        onValueChange = { busquedaParking = it },
+                        label = { Text("Buscar estacionamiento") },
+                        placeholder = { Text("Ej: Plaza de Armas") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+
+                    Text(
+                        text = "${parkingsFiltrados.size} estacionamientos encontrados"
+                    )
+
                     Column(
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(max = 350.dp)
+                            .verticalScroll(rememberScrollState()),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
-                        OutlinedTextField(
-                            value = busquedaParking,
-                            onValueChange = { busquedaParking = it },
-                            label = { Text("Buscar estacionamiento") },
-                            placeholder = { Text("Ej: Plaza de Armas") },
-                            singleLine = true,
-                            modifier = Modifier.fillMaxWidth()
-                        )
-
-                        Text(
-                            text = "${parkingsFiltrados.size} estacionamientos encontrados"
-                        )
-
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .heightIn(max = 350.dp)
-                                .verticalScroll(rememberScrollState()),
-                            verticalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            if (parkingsFiltrados.isEmpty()) {
-                                Text("No se encontraron estacionamientos.")
-                            } else {
-                                parkingsFiltrados.forEach { parking ->
-                                    TextButton(
-                                        onClick = {
-                                            alSeleccionarParking(parking)
-                                            busquedaParking = ""
-                                            mostrarSelectorParking = false
-                                        },
+                        if (parkingsFiltrados.isEmpty()) {
+                            Text("No se encontraron estacionamientos.")
+                        } else {
+                            parkingsFiltrados.forEach { parking ->
+                                TextButton(
+                                    onClick = {
+                                        alSeleccionarParking(parking)
+                                        busquedaParking = ""
+                                        mostrarSelectorParking = false
+                                    },
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Text(
+                                        text = parking.nombre,
                                         modifier = Modifier.fillMaxWidth()
-                                    ) {
-                                        Text(
-                                            text = parking.nombre,
-                                            modifier = Modifier.fillMaxWidth()
-                                        )
-                                    }
+                                    )
                                 }
                             }
                         }
                     }
-                },
-                confirmButton = {
-                    TextButton(
-                        onClick = { mostrarSelectorParking = false }
-                    ) {
-                        Text("Cerrar")
-                    }
-                }
-            )
-        }
-    }
-
-    dialogo?.let { titulo ->
-        val mensaje = when (titulo) {
-            "Seleccionar parking" ->
-                "Parking actual: ${parkingSeleccionado?.nombre ?: "Sin estacionamiento seleccionado"}."
-
-            "Notificaciones" ->
-                "Aún no hay notificaciones disponibles."
-
-            "Mantenimiento" ->
-                "El registro de mantenimiento aún no está disponible."
-
-            "Urgencia" ->
-                "Los contactos de soporte y emergencia aún no están configurados."
-
-            else -> ""
-        }
-
-        AlertDialog(
-            onDismissRequest = { dialogo = null },
-            title = {
-                Text(titulo, fontWeight = FontWeight.Bold)
-            },
-            text = {
-                Column(
-                    modifier = Modifier
-                        .heightIn(max = 360.dp)
-                        .verticalScroll(rememberScrollState())
-                ) {
-                    Text(mensaje, fontSize = 15.sp)
                 }
             },
             confirmButton = {
-                TextButton(onClick = { dialogo = null }) {
+                TextButton(onClick = { mostrarSelectorParking = false }) {
                     Text("Cerrar")
                 }
             }
         )
     }
+
+    if (mostrarUrgencia) {
+        DialogoUrgenciaInicio(
+            onCerrar = { mostrarUrgencia = false }
+        )
+    }
+}
+
+@Composable
+private fun DialogoUrgenciaInicio(
+    onCerrar: () -> Unit
+) {
+    val contexto = LocalContext.current
+    val colores = MaterialTheme.colorScheme
+
+    fun abrirAplicacion(intent: Intent, mensajeError: String) {
+        try {
+            contexto.startActivity(intent)
+        } catch (_: ActivityNotFoundException) {
+            Toast.makeText(
+                contexto,
+                mensajeError,
+                Toast.LENGTH_LONG
+            ).show()
+        }
+    }
+
+    AlertDialog(
+        onDismissRequest = onCerrar,
+        title = {
+            Text(
+                text = "Comunícate con nosotros",
+                fontWeight = FontWeight.Bold
+            )
+        },
+        text = {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Text(
+                    text = "Teléfono",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = colores.onSurfaceVariant
+                )
+
+                TextButton(
+                    onClick = {
+                        abrirAplicacion(
+                            intent = Intent(
+                                Intent.ACTION_DIAL,
+                                Uri.fromParts("tel", TELEFONO_URGENCIA, null)
+                            ),
+                            mensajeError = "Este dispositivo no tiene una aplicación de teléfono."
+                        )
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        text = TELEFONO_URGENCIA,
+                        modifier = Modifier.fillMaxWidth(),
+                        style = MaterialTheme.typography.bodyLarge,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+
+                Text(
+                    text = "Correo electrónico",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = colores.onSurfaceVariant
+                )
+
+                TextButton(
+                    onClick = {
+                        abrirAplicacion(
+                            intent = Intent(
+                                Intent.ACTION_SENDTO,
+                                Uri.fromParts("mailto", CORREO_URGENCIA, null)
+                            ),
+                            mensajeError = "Este dispositivo no tiene una aplicación de correo."
+                        )
+                    },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        text = CORREO_URGENCIA,
+                        modifier = Modifier.fillMaxWidth(),
+                        style = MaterialTheme.typography.bodyLarge,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onCerrar) {
+                Text("Cerrar")
+            }
+        }
+    )
 }
 
 @Composable
@@ -325,7 +381,6 @@ private fun TarjetaSeguimientoTicket(
 ) {
     val colores = MaterialTheme.colorScheme
 
-    // Room entrega los tickets sincronizados desde el más reciente.
     val ticket = incidentes.firstOrNull {
         !it.pendiente && it.estado == "en_proceso"
     } ?: incidentes.firstOrNull {

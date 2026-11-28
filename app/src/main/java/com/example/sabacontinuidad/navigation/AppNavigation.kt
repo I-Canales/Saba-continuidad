@@ -36,6 +36,7 @@ import com.example.sabacontinuidad.ui.reporte.ProblemaScreen
 import com.example.sabacontinuidad.ui.reporte.ReporteEnviadoScreen
 import com.example.sabacontinuidad.ui.reporte.RevisionReporteScreen
 import com.example.sabacontinuidad.ui.reporte.SeleccionEquipoScreen
+import com.example.sabacontinuidad.ui.supervisor.ResumenPorRolScreen
 import com.example.sabacontinuidad.viewmodel.AuthViewModel
 import com.example.sabacontinuidad.viewmodel.IncidenteViewModel
 import com.example.sabacontinuidad.viewmodel.ParkingViewModel
@@ -190,22 +191,39 @@ fun AppNavigation(
                 }
 
                 composable(Rutas.ESTADO_PARKING) {
-                    LaunchedEffect(Unit) {
+                    LaunchedEffect(usuarioId) {
                         incidenteVm.cargarIncidentes()
                     }
 
-                    EstadoParkingScreen(
-                        parking = parkingSeleccionado,
-                        parkings = parkingsDisponibles,
-                        tickets = ticketsDelParking,
-                        cargando = cargandoIncidentes,
-                        error = errorIncidentes,
-                        aviso = avisoIncidentes,
-                        alSeleccionarParking = { parking ->
-                            parkingVm.seleccionarParking(parking)
-                        },
+                    ResumenPorRolScreen(
+                        usuarioId = usuarioId,
+                        nombreUsuario = autenticacion.nombreCuenta ?: "Usuario Microsoft",
+                        parkingInicialId = parkingSeleccionado?.id,
+                        incidentes = incidentes,
+                        cargandoTickets = cargandoIncidentes,
+                        errorTickets = errorIncidentes,
+                        avisoTickets = avisoIncidentes,
                         alVolver = volver,
-                        alReintentar = { incidenteVm.cargarIncidentes() }
+                        alRecargarTickets = {
+                            incidenteVm.cargarIncidentes()
+                        },
+                        vistaTrabajador = {
+                            EstadoParkingScreen(
+                                parking = parkingSeleccionado,
+                                parkings = parkingsDisponibles,
+                                tickets = ticketsDelParking,
+                                cargando = cargandoIncidentes,
+                                error = errorIncidentes,
+                                aviso = avisoIncidentes,
+                                alSeleccionarParking = { parking ->
+                                    parkingVm.seleccionarParking(parking)
+                                },
+                                alVolver = volver,
+                                alReintentar = {
+                                    incidenteVm.cargarIncidentes()
+                                }
+                            )
+                        }
                     )
                 }
 
