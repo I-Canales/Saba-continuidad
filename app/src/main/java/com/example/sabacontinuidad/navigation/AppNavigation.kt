@@ -25,28 +25,32 @@ import com.example.sabacontinuidad.ui.configuraciones.AparienciaScreen
 import com.example.sabacontinuidad.ui.configuraciones.ModoTema
 import com.example.sabacontinuidad.ui.configuraciones.PerfilScreen
 import com.example.sabacontinuidad.ui.escaner.EscanerQrScreen
+import com.example.sabacontinuidad.ui.estadoparking.EstadoParkingScreen
 import com.example.sabacontinuidad.ui.incidentes.IncBottomBar
+import com.example.sabacontinuidad.ui.incidentes.IncidentesScreen
 import com.example.sabacontinuidad.ui.incidentes.RegisterManagementScreen
 import com.example.sabacontinuidad.ui.incidentes.SupportRequestScreen
 import com.example.sabacontinuidad.ui.inicio.InicioScreen
 import com.example.sabacontinuidad.ui.login.LoginScreen
 import com.example.sabacontinuidad.ui.reporte.ProblemaScreen
+import com.example.sabacontinuidad.ui.reporte.ReporteEnviadoScreen
 import com.example.sabacontinuidad.ui.reporte.RevisionReporteScreen
 import com.example.sabacontinuidad.ui.reporte.SeleccionEquipoScreen
 import com.example.sabacontinuidad.viewmodel.AuthViewModel
 import com.example.sabacontinuidad.viewmodel.IncidenteViewModel
 import com.example.sabacontinuidad.viewmodel.ParkingViewModel
-import com.example.sabacontinuidad.ui.incidentes.IncidentesScreen
-import com.example.sabacontinuidad.ui.reporte.ReporteEnviadoScreen
+
 object Rutas {
     const val LOGIN = "login"
     const val INICIO = "inicio"
     const val AYUDA = "ayuda"
+    const val ESTADO_PARKING = "estado_parking"
 
     const val EQUIPO = "equipo"
     const val PROBLEMA = "problema"
     const val REVISION = "revision"
     const val ESCANER = "escaner"
+    const val REPORTE_ENVIADO = "reporte_enviado"
 
     const val DETALLE_INCIDENTE = "detalle_incidente"
     const val SOLICITAR_SOPORTE = "solicitar_soporte"
@@ -54,8 +58,6 @@ object Rutas {
 
     const val PERFIL = "perfil"
     const val APARIENCIA = "apariencia"
-
-    const val REPORTE_ENVIADO = "reporte_enviado"
 }
 
 @Composable
@@ -70,14 +72,12 @@ fun AppNavigation(
     val formulario by incidenteVm.form.collectAsState()
     val parkingSeleccionado by parkingVm.parkingSeleccionado.collectAsState()
     val parkingsDisponibles by parkingVm.parkings.collectAsState()
-    val usuario = autenticacion.usuario
     val incidentes by incidenteVm.incidentes.collectAsState()
     val cargandoIncidentes by incidenteVm.cargando.collectAsState()
     val errorIncidentes by incidenteVm.errorCarga.collectAsState()
     val avisoIncidentes by incidenteVm.aviso.collectAsState()
-
-    // Las pantallas abiertas reciben la selección actual al cambiar el tema.
     val modoActual by rememberUpdatedState(modo)
+    val usuario = autenticacion.usuario
 
     LaunchedEffect(usuario) {
         incidenteVm.limpiar()
@@ -91,11 +91,8 @@ fun AppNavigation(
     }
 
     LaunchedEffect(parkingSeleccionado?.id) {
-        incidenteVm.actualizarParkingSeleccionado(
-            parkingSeleccionado?.id
-        )
+        incidenteVm.actualizarParkingSeleccionado(parkingSeleccionado?.id)
     }
-
 
     autenticacion.mensaje?.let { mensaje ->
         AlertDialog(
@@ -110,22 +107,12 @@ fun AppNavigation(
         )
     }
 
-    // Cada sesión tiene su propio historial de navegación.
-
     key(usuario) {
         val nav = rememberNavController()
+        var mostrarResumen by rememberSaveable { mutableStateOf(false) }
+        var ticketEnviado by rememberSaveable { mutableStateOf("") }
+        var reportePendiente by rememberSaveable { mutableStateOf(false) }
 
-        var mostrarResumen by rememberSaveable {
-            mutableStateOf(false)
-        }
-
-        var ticketEnviado by rememberSaveable {
-            mutableStateOf("")
-        }
-
-        var reportePendiente by rememberSaveable {
-            mutableStateOf(false)
-        }
         fun abrir(ruta: String) {
             nav.navigate(ruta) {
                 launchSingleTop = true
@@ -134,9 +121,7 @@ fun AppNavigation(
 
         fun abrirPestana(ruta: String) {
             nav.navigate(ruta) {
-                popUpTo(Rutas.INICIO) {
-                    inclusive = false
-                }
+                popUpTo(Rutas.INICIO) { inclusive = false }
                 launchSingleTop = true
             }
         }
@@ -196,18 +181,41 @@ fun AppNavigation(
                         incidentes = incidentes,
                         errorCarga = errorIncidentes,
                         aviso = avisoIncidentes,
-                        alCerrarAviso = {
-                            incidenteVm.cerrarAviso()
-                        },
+                        alCerrarAviso = { incidenteVm.cerrarAviso() },
                         alReportar = { abrir(Rutas.EQUIPO) },
                         alEscanear = { abrir(Rutas.ESCANER) },
                         alVerIncidentes = { abrirPestana(Rutas.DETALLE_INCIDENTE) },
+                        alVerEstadoParking = { abrir(Rutas.ESTADO_PARKING) },
                         alAbrirConfiguraciones = { abrirPestana(Rutas.PERFIL) },
                         parkingsDisponibles = parkingsDisponibles,
                         parkingSeleccionado = parkingSeleccionado,
                         alSeleccionarParking = { parking ->
                             parkingVm.seleccionarParking(parking)
                         }
+                    )
+                }
+
+                composable(Rutas.ESTADO_PARKING) {
+                    LaunchedEffect(Unit) {
+                        incidenteVm.cargarIncidentes()
+                    }
+
+                    val ticketsDelParking = incidentes.filter {
+                        it.parkingId == parkingSeleccionado?.id
+                    }
+
+                    EstadoParkingScreen(
+                        parking = parkingSeleccionado,
+                        parkings = parkingsDisponibles,
+                        tickets = ticketsDelParking,
+                        cargando = cargandoIncidentes,
+                        error = errorIncidentes,
+                        aviso = avisoIncidentes,
+                        alSeleccionarParking = { parking ->
+                            parkingVm.seleccionarParking(parking)
+                        },
+                        alVolver = volver,
+                        alReintentar = { incidenteVm.cargarIncidentes() }
                     )
                 }
 
@@ -236,29 +244,17 @@ fun AppNavigation(
                     )
                 }
 
-
                 composable(Rutas.EQUIPO) {
                     SeleccionEquipoScreen(
                         codigoActual = formulario.equipo,
-
-                        parkingSeleccionado =
-                            parkingSeleccionado?.nombre
-                                ?: "Sin estacionamiento seleccionado",
-
+                        parkingSeleccionado = parkingSeleccionado?.nombre
+                            ?: "Sin estacionamiento seleccionado",
                         parkingId = parkingSeleccionado?.id,
-
-                        alElegirEquipo = { codigo ->
-                            incidenteVm.onEquipo(codigo)
-                        },
-
-                        alContinuar = {
-                            abrir(Rutas.PROBLEMA)
-                        },
-
+                        alElegirEquipo = { codigo -> incidenteVm.onEquipo(codigo) },
+                        alContinuar = { abrir(Rutas.PROBLEMA) },
                         alVolver = volver
                     )
                 }
-
 
                 composable(Rutas.PROBLEMA) {
                     ProblemaScreen(
@@ -273,24 +269,16 @@ fun AppNavigation(
                     RevisionReporteScreen(
                         parking = parkingSeleccionado?.nombre
                             ?: "Sin estacionamiento seleccionado",
-
                         nombreReportante = usuario,
-
                         vm = incidenteVm,
-
                         alVolver = volver,
-
                         alEditar = volver,
-
                         alEnviado = { resultado ->
-
                             ticketEnviado = resultado.ticket
                             reportePendiente = resultado.pendiente
 
                             nav.navigate(Rutas.REPORTE_ENVIADO) {
-                                popUpTo(Rutas.INICIO) {
-                                    inclusive = false
-                                }
+                                popUpTo(Rutas.INICIO) { inclusive = false }
                                 launchSingleTop = true
                             }
                         }
@@ -301,15 +289,12 @@ fun AppNavigation(
                     ReporteEnviadoScreen(
                         ticket = ticketEnviado,
                         pendiente = reportePendiente,
-
                         alVolverInicio = {
                             ticketEnviado = ""
                             reportePendiente = false
 
                             nav.navigate(Rutas.INICIO) {
-                                popUpTo(Rutas.INICIO) {
-                                    inclusive = true
-                                }
+                                popUpTo(Rutas.INICIO) { inclusive = true }
                                 launchSingleTop = true
                             }
 
@@ -318,9 +303,7 @@ fun AppNavigation(
                     )
                 }
 
-
                 composable(Rutas.DETALLE_INCIDENTE) {
-
                     LaunchedEffect(Unit) {
                         incidenteVm.cargarIncidentes()
                     }
@@ -331,41 +314,20 @@ fun AppNavigation(
 
                     IncidentesScreen(
                         incidentes = incidentesDelParking,
-
                         parkingNombre = parkingSeleccionado?.nombre
                             ?: "Sin estacionamiento seleccionado",
-
                         cargando = cargandoIncidentes,
                         errorCarga = errorIncidentes,
                         aviso = avisoIncidentes,
-
-                        onRegistrarIncidente = {
-                            abrir(Rutas.EQUIPO)
-                        },
-
+                        onRegistrarIncidente = { abrir(Rutas.EQUIPO) },
                         onVolver = volver,
-
-                        onReintentar = {
-                            incidenteVm.cargarIncidentes()
-                        },
-
-                        onRequestSupport = {
-                            abrir(Rutas.SOLICITAR_SOPORTE)
-                        },
-
-                        onRegisterAction = {
-                            abrir(Rutas.REGISTRAR_GESTION)
-                        },
-
-                        onScanQr = {
-                            abrir(Rutas.ESCANER)
-                        },
-
+                        onReintentar = { incidenteVm.cargarIncidentes() },
+                        onRequestSupport = { abrir(Rutas.SOLICITAR_SOPORTE) },
+                        onRegisterAction = { abrir(Rutas.REGISTRAR_GESTION) },
+                        onScanQr = { abrir(Rutas.ESCANER) },
                         onNavSelect = navegarBarra
                     )
                 }
-
-
 
                 composable(Rutas.SOLICITAR_SOPORTE) {
                     SupportRequestScreen(
@@ -376,9 +338,7 @@ fun AppNavigation(
                 }
 
                 composable(Rutas.REGISTRAR_GESTION) {
-                    RegisterManagementScreen(
-                        onBack = volver
-                    )
+                    RegisterManagementScreen(onBack = volver)
                 }
 
                 composable(Rutas.ESCANER) {

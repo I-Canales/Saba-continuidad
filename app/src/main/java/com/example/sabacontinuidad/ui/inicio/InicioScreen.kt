@@ -16,10 +16,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.sabacontinuidad.data.Incidente
-import com.example.sabacontinuidad.ui.componentes.BarraNavegacion
 import com.example.sabacontinuidad.data.Parking
-
-
+import com.example.sabacontinuidad.ui.componentes.BarraNavegacion
 
 @Composable
 fun InicioScreen(
@@ -31,6 +29,7 @@ fun InicioScreen(
     alReportar: () -> Unit,
     alEscanear: () -> Unit = alReportar,
     alVerIncidentes: () -> Unit,
+    alVerEstadoParking: () -> Unit,
     alAbrirConfiguraciones: () -> Unit,
     parkingsDisponibles: List<Parking>,
     parkingSeleccionado: Parking?,
@@ -38,19 +37,13 @@ fun InicioScreen(
 ) {
     val colores = MaterialTheme.colorScheme
     var dialogo by rememberSaveable { mutableStateOf<String?>(null) }
-
-
-    var mostrarSelectorParking by rememberSaveable {
-        mutableStateOf(false)
-    }
-
-    var busquedaParking by rememberSaveable {
-        mutableStateOf("")
-    }
+    var mostrarSelectorParking by rememberSaveable { mutableStateOf(false) }
+    var busquedaParking by rememberSaveable { mutableStateOf("") }
 
     val parkingsFiltrados = parkingsDisponibles.filter {
         it.nombre.contains(busquedaParking.trim(), ignoreCase = true)
     }
+
     val resumenIncidentes = when {
         errorCarga != null -> "No se pudieron cargar los incidentes."
         incidentes.isEmpty() -> "No hay incidentes cargados."
@@ -89,11 +82,7 @@ fun InicioScreen(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    text = "Inicio",
-                    fontSize = 27.sp,
-                    fontWeight = FontWeight.Bold
-                )
+                Text("Inicio", fontSize = 27.sp, fontWeight = FontWeight.Bold)
 
                 TextButton(onClick = { dialogo = "Notificaciones" }) {
                     Text("🔔", fontSize = 24.sp)
@@ -106,7 +95,6 @@ fun InicioScreen(
                     fontSize = 26.sp,
                     fontWeight = FontWeight.Bold
                 )
-
                 Text(
                     text = "Buen turno. Aquí tienes la información de tu parking.",
                     fontSize = 15.sp,
@@ -115,15 +103,10 @@ fun InicioScreen(
                 )
             }
 
-            TarjetaInicio(onClick = {
-                mostrarSelectorParking = true
-            }) {
+            TarjetaInicio(onClick = { mostrarSelectorParking = true }) {
                 Row(
                     modifier = Modifier.padding(
-                        start = 11.dp,
-                        end = 14.dp,
-                        top = 9.dp,
-                        bottom = 9.dp
+                        start = 11.dp, end = 14.dp, top = 9.dp, bottom = 9.dp
                     ),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -131,10 +114,7 @@ fun InicioScreen(
                     Box(
                         modifier = Modifier
                             .size(34.dp)
-                            .background(
-                                color = colores.primary,
-                                shape = RoundedCornerShape(7.dp)
-                            ),
+                            .background(colores.primary, RoundedCornerShape(7.dp)),
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
@@ -150,8 +130,6 @@ fun InicioScreen(
                         fontSize = 17.sp,
                         fontWeight = FontWeight.Medium
                     )
-
-
                     Text("⌄", fontSize = 20.sp)
                 }
             }
@@ -168,7 +146,7 @@ fun InicioScreen(
             AccionInicio(
                 titulo = "Ver estado del parking",
                 icono = "📊",
-                onClick = { dialogo = "Estado del parking" }
+                onClick = alVerEstadoParking
             )
 
             AccionInicio(
@@ -179,10 +157,7 @@ fun InicioScreen(
 
             TarjetaInicio(onClick = { dialogo = "Resumen" }) {
                 Row(
-                    modifier = Modifier.padding(
-                        horizontal = 15.dp,
-                        vertical = 10.dp
-                    ),
+                    modifier = Modifier.padding(horizontal = 15.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
@@ -194,12 +169,7 @@ fun InicioScreen(
                             fontSize = 15.sp,
                             fontWeight = FontWeight.SemiBold
                         )
-
-                        Text(
-                            text = resumenIncidentes,
-                            fontSize = 12.sp,
-                            color = colores.onSurfaceVariant
-                        )
+                        Text(text = resumenIncidentes, fontSize = 12.sp)
                     }
 
                     Text(
@@ -231,56 +201,31 @@ fun InicioScreen(
             )
 
             errorCarga?.let { mensaje ->
-                Text(
-                    text = mensaje,
-                    fontSize = 13.sp,
-                    color = colores.error
-                )
+                Text(text = mensaje, fontSize = 13.sp, color = colores.error)
             }
 
             aviso?.let { mensaje ->
-                Text(
-                    text = mensaje,
-                    fontSize = 13.sp,
-                    color = colores.onSurfaceVariant
-                )
-
-                TextButton(onClick = alCerrarAviso) {
-                    Text("Entendido")
-                }
+                Text(text = mensaje, fontSize = 13.sp, color = colores.onSurfaceVariant)
+                TextButton(onClick = alCerrarAviso) { Text("Entendido") }
             }
         }
 
         if (mostrarSelectorParking) {
             AlertDialog(
-                onDismissRequest = {
-                    mostrarSelectorParking = false
-                },
-                title = {
-                    Text("Seleccionar estacionamiento")
-                },
+                onDismissRequest = { mostrarSelectorParking = false },
+                title = { Text("Seleccionar estacionamiento") },
                 text = {
-                    Column(
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         OutlinedTextField(
                             value = busquedaParking,
-                            onValueChange = {
-                                busquedaParking = it
-                            },
-                            label = {
-                                Text("Buscar estacionamiento")
-                            },
-                            placeholder = {
-                                Text("Ej: Plaza de Armas")
-                            },
+                            onValueChange = { busquedaParking = it },
+                            label = { Text("Buscar estacionamiento") },
+                            placeholder = { Text("Ej: Plaza de Armas") },
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth()
                         )
 
-                        Text(
-                            text = "${parkingsFiltrados.size} estacionamientos encontrados"
-                        )
+                        Text("${parkingsFiltrados.size} estacionamientos encontrados")
 
                         Column(
                             modifier = Modifier
@@ -301,10 +246,7 @@ fun InicioScreen(
                                         },
                                         modifier = Modifier.fillMaxWidth()
                                     ) {
-                                        Text(
-                                            text = parking.nombre,
-                                            modifier = Modifier.fillMaxWidth()
-                                        )
+                                        Text(parking.nombre, modifier = Modifier.fillMaxWidth())
                                     }
                                 }
                             }
@@ -312,11 +254,7 @@ fun InicioScreen(
                     }
                 },
                 confirmButton = {
-                    TextButton(
-                        onClick = {
-                            mostrarSelectorParking = false
-                        }
-                    ) {
+                    TextButton(onClick = { mostrarSelectorParking = false }) {
                         Text("Cerrar")
                     }
                 }
@@ -329,11 +267,7 @@ fun InicioScreen(
             "Seleccionar parking" ->
                 "Parking actual: ${parkingSeleccionado?.nombre ?: "Sin estacionamiento seleccionado"}."
 
-            "Estado del parking" ->
-                "Aún no hay información disponible sobre el estado del parking."
-
-            "Notificaciones" ->
-                "Aún no hay notificaciones disponibles."
+            "Notificaciones" -> "Aún no hay notificaciones disponibles."
 
             "Resumen" -> when {
                 errorCarga != null -> errorCarga
@@ -343,20 +277,14 @@ fun InicioScreen(
                 }
             }
 
-            "Mantenimiento" ->
-                "El registro de mantenimiento aún no está disponible."
-
-            "Urgencia" ->
-                "Los contactos de soporte y emergencia aún no están configurados."
-
+            "Mantenimiento" -> "El registro de mantenimiento aún no está disponible."
+            "Urgencia" -> "Los contactos de soporte y emergencia aún no están configurados."
             else -> ""
         }
 
         AlertDialog(
             onDismissRequest = { dialogo = null },
-            title = {
-                Text(titulo, fontWeight = FontWeight.Bold)
-            },
+            title = { Text(titulo, fontWeight = FontWeight.Bold) },
             text = {
                 Column(
                     modifier = Modifier
@@ -367,18 +295,14 @@ fun InicioScreen(
                 }
             },
             confirmButton = {
-                TextButton(onClick = { dialogo = null }) {
-                    Text("Cerrar")
-                }
+                TextButton(onClick = { dialogo = null }) { Text("Cerrar") }
             },
             dismissButton = {
                 if (titulo == "Resumen" && incidentes.isEmpty() && errorCarga == null) {
-                    TextButton(
-                        onClick = {
-                            dialogo = null
-                            alReportar()
-                        }
-                    ) {
+                    TextButton(onClick = {
+                        dialogo = null
+                        alReportar()
+                    }) {
                         Text("Registrar incidente")
                     }
                 }
@@ -387,8 +311,6 @@ fun InicioScreen(
     }
 }
 
-// Inicio y DetalleIncidente pueden llamar a esta función.
-// El diseño de la barra está en ui/componentes/BarraNavegacion.kt.
 @Composable
 fun BarraInicioSaba(
     seleccionada: Int,
@@ -406,7 +328,6 @@ private fun TarjetaInicio(
     content: @Composable () -> Unit
 ) {
     val colores = MaterialTheme.colorScheme
-
     Surface(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
@@ -444,29 +365,15 @@ private fun AccionInicio(
                 .heightIn(min = 50.dp)
                 .padding(horizontal = 18.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = if (centrado) {
-                Arrangement.Center
-            } else {
-                Arrangement.Start
-            }
+            horizontalArrangement = if (centrado) Arrangement.Center else Arrangement.Start
         ) {
             Text(icono, fontSize = 20.sp)
             Spacer(Modifier.width(12.dp))
-
-            Text(
-                text = titulo,
-                fontSize = 17.sp,
-                fontWeight = FontWeight.SemiBold
-            )
+            Text(titulo, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
 
             if (!centrado) {
                 Spacer(Modifier.weight(1f))
-
-                Text(
-                    text = "›",
-                    fontSize = 24.sp,
-                    fontWeight = FontWeight.Bold
-                )
+                Text("›", fontSize = 24.sp, fontWeight = FontWeight.Bold)
             }
         }
     }
