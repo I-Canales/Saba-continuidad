@@ -1,4 +1,3 @@
-
 package com.example.sabacontinuidad.viewmodel
 
 import android.app.Application
@@ -36,7 +35,7 @@ data class ReporteForm(
             else -> null
         }
 
-    // El área se obtiene del equipo en el repositorio.
+    // El repositorio obtiene el área desde el equipo seleccionado.
     val errorArea: String?
         get() = null
 
@@ -55,11 +54,10 @@ data class ReporteForm(
         }
 
     val valido: Boolean
-        get() =
-            errorEquipo == null &&
-                    errorArea == null &&
-                    errorProblema == null &&
-                    errorDescripcion == null
+        get() = errorEquipo == null &&
+                errorArea == null &&
+                errorProblema == null &&
+                errorDescripcion == null
 }
 
 class IncidenteViewModel(
@@ -84,20 +82,17 @@ class IncidenteViewModel(
     val cargando: StateFlow<Boolean> = _cargando.asStateFlow()
 
     private val _errorCarga = MutableStateFlow<String?>(null)
-    val errorCarga: StateFlow<String?> =
-        _errorCarga.asStateFlow()
+    val errorCarga: StateFlow<String?> = _errorCarga.asStateFlow()
 
     private val _aviso = MutableStateFlow<String?>(null)
     val aviso: StateFlow<String?> = _aviso.asStateFlow()
 
-    // Parking seleccionado en Inicio.
     private val _parkingId = MutableStateFlow<String?>(null)
 
     fun actualizarParkingSeleccionado(id: String?) {
         if (_parkingId.value != id) {
             _parkingId.value = id
 
-            // Evitar reutilizar un equipo de otro parking.
             _form.update {
                 it.copy(
                     equipo = "",
@@ -161,20 +156,15 @@ class IncidenteViewModel(
 
             try {
                 val sincronizado = repositorio.sincronizar()
-
                 _errorCarga.value = null
 
                 if (!sincronizado) {
                     _aviso.value =
-                        "Sin conexión: mostrando los datos " +
-                                "guardados en el celular."
+                        "Sin conexión: mostrando los datos guardados en el celular."
                 }
-
             } catch (error: Exception) {
                 _errorCarga.value =
-                    error.message
-                        ?: "No se pudieron cargar los incidentes."
-
+                    error.message ?: "No se pudieron cargar los incidentes."
             } finally {
                 _cargando.value = false
             }
@@ -189,27 +179,49 @@ class IncidenteViewModel(
         val actual = _form.value
 
         if (!actual.valido) {
+            _form.update { it.copy(intentoEnviar = true) }
+            return
+        }
+
+        val parkingId = _parkingId.value
+
+        if (parkingId.isNullOrBlank()) {
             _form.update {
-                it.copy(intentoEnviar = true)
+                it.copy(
+                    intentoEnviar = true,
+                    avisoDuplicado = false,
+                    errorServidor = "Selecciona un estacionamiento en Inicio antes de enviar."
+                )
             }
             return
         }
 
-        // Comprobar posibles reportes duplicados.
-        val duplicado = incidentes.value.any {
-            it.equipo
+        val codigoEquipo = actual.equipo.trim()
+
+        val duplicado = incidentes.value.any { ticket ->
+            val mismoParking = ticket.parkingId == parkingId
+
+            // Los tickets descargados muestran el equipo como "código · nombre".
+            val mismoEquipo = ticket.equipo
                 .substringBefore(" ·")
                 .trim()
-                .equals(
-                    actual.equipo.trim(),
-                    ignoreCase = true
-                ) &&
-                    it.problema == actual.problema
+                .equals(codigoEquipo, ignoreCase = true)
+
+            val mismoProblema = ticket.problema == actual.problema
+
+            val sigueActivo = ticket.pendiente ||
+                    ticket.estado == "abierto" ||
+                    ticket.estado == "en_proceso"
+
+            mismoParking && mismoEquipo && mismoProblema && sigueActivo
         }
 
         if (duplicado) {
             _form.update {
-                it.copy(avisoDuplicado = true)
+                it.copy(
+                    avisoDuplicado = true,
+                    errorServidor = null
+                )
             }
             return
         }
@@ -222,7 +234,10 @@ class IncidenteViewModel(
     ) {
         if (_cargando.value) return
 
-        guardar(_form.value, alGuardar)
+        val actual = _form.value
+        if (!actual.avisoDuplicado || !actual.valido) return
+
+        guardar(actual, alGuardar)
     }
 
     fun cancelarDuplicado() {
@@ -259,9 +274,8 @@ class IncidenteViewModel(
             _form.update {
                 it.copy(
                     intentoEnviar = true,
-                    errorServidor =
-                        "Selecciona un estacionamiento " +
-                                "en Inicio antes de enviar."
+                    avisoDuplicado = false,
+                    errorServidor = "Selecciona un estacionamiento en Inicio antes de enviar."
                 )
             }
             return
@@ -282,24 +296,17 @@ class IncidenteViewModel(
                 )
 
                 if (resultado.pendiente) {
-                    _aviso.value =
-                        "El reporte quedó guardado sin conexión."
+                    _aviso.value = "El reporte quedó guardado sin conexión."
                 }
 
-                // Se informa el resultado a la navegación.
                 alGuardar(resultado)
-
-                // Limpiamos el formulario después de guardar.
                 _form.value = ReporteForm()
-
             } catch (error: Exception) {
                 _form.update {
                     it.copy(
                         intentoEnviar = true,
                         avisoDuplicado = false,
-                        errorServidor =
-                            error.message
-                                ?: "No se pudo guardar el reporte."
+                        errorServidor = error.message ?: "No se pudo guardar el reporte."
                     )
                 }
             } finally {
