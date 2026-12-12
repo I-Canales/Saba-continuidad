@@ -20,16 +20,16 @@ enum class ModoTema(val titulo: String, val descripcion: String) {
 }
 
 class PreferenciaTema(context: Context) {
+
     private val preferencias =
         context.getSharedPreferences("apariencia", Context.MODE_PRIVATE)
 
     fun leer(): ModoTema {
         val guardado = preferencias.getString("modo", null)
-        return ModoTema.entries.firstOrNull { it.name == guardado } ?: ModoTema.SISTEMA
-    }
 
-    fun guardar(modo: ModoTema) {
-        preferencias.edit().putString("modo", modo.name).apply()
+        return ModoTema.entries.firstOrNull {
+            it.name == guardado
+        } ?: ModoTema.SISTEMA
     }
 }
 

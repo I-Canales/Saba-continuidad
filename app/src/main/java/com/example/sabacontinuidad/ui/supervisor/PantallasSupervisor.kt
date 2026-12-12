@@ -31,6 +31,7 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+import kotlin.time.Duration.Companion.seconds
 
 @Serializable
 private data class SedePanel(
@@ -239,7 +240,7 @@ private fun PantallaDatosSupervisor(
             if (parkingId != null) break
 
             // S18 vuelve a consultar mientras siga en pantalla.
-            delay(15_000L)
+            delay(15.seconds)
         }
     }
 

@@ -59,7 +59,7 @@ fun RevisionReporteScreen(
         LocalDateTime.now().format(
             DateTimeFormatter.ofPattern(
                 "d MMM yyyy · HH:mm",
-                Locale("es", "CL")
+                Locale.forLanguageTag("es-CL")
             )
         )
     }
