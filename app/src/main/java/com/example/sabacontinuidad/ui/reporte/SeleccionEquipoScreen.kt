@@ -154,7 +154,7 @@ fun SeleccionEquipoScreen(
                         fontSize = 13.sp,
                         modifier = Modifier.weight(1f)
                     )
-                    Simbolo(TipoSimbolo.ABAJO, Modifier.size(16.dp), Texto)
+
                 }
             }
 
