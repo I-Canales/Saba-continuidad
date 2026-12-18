@@ -56,5 +56,37 @@ La aplicación contempla futuras mejoras, como la incorporación de notificacion
 Prototipo funcional desarrollado en un contexto académico, orientado a las necesidades operacionales de Saba Chile y con potencial de implementación empresarial.
 
 ---
+## 🎥 Demostración de la aplicación
+
+A continuación, se presentan las principales funcionalidades
+de Saba Continuidad mediante dos videos demostrativos.
+
+### 📱 Vista general y perfil del trabajador
+
+Recorrido por las principales funcionalidades de la aplicación
+desde la perspectiva del trabajador.
+
+- Inicio de sesión con Microsoft.
+- Selección de estacionamientos.
+- Registro y seguimiento de incidentes.
+- Escaneo de códigos QR.
+- Resumen de turno.
+
+[▶️ Descargar demostración general (136 MB)](https://github.com/I-Canales/Saba-continuidad/releases/download/v1.0.0-demo/Video.general.Saba.Continuidad.mp4)
+
+---
+
+### 📊 Vista del supervisor
+
+Recorrido por las herramientas de supervisión y control
+operacional de los estacionamientos.
+
+- Supervisión de múltiples estacionamientos.
+- Visualización de tickets abiertos y en revisión.
+- Seguimiento de incidentes.
+- Consulta de indicadores operacionales.
+- Visualización del estado de los estacionamientos.
+
+[▶️ Descargar demostración del supervisor (154 MB)](https://github.com/I-Canales/Saba-continuidad/releases/download/v1.0.0-demo/Vista.supervisor.Saba.continuidad.mp4)
 
 **Saba Continuidad | Proyecto académico – Duoc UC**
